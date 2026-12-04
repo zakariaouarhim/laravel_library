@@ -16,7 +16,15 @@ class PublisherController extends Controller
         $request->validate(['q' => 'nullable|string|max:100']);
         $query = $request->query('q', '');
 
-        $publishers = PublishingHouse::where('name', 'like', "%{$query}%")
+        $escaped = $this->escapeLike($query);
+
+        // Only canonical rows are offerable as a merge target, and an alias's
+        // old spelling resolves to the row that absorbed it.
+        $publishers = PublishingHouse::canonicalOnly()
+            ->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                  ->orWhereHas('aliases', fn ($a) => $a->where('name', 'like', "%{$escaped}%"));
+            })
             ->select('id', 'name', 'country')
             ->limit(10)
             ->get();
@@ -32,15 +40,21 @@ class PublisherController extends Controller
             'sort'    => 'nullable|in:name,books,newest',
         ]);
 
-        $query = PublishingHouse::active()->withCount(['books' => function ($q) {
+        // canonicalOnly: merged duplicates are not separate houses, so they
+        // must not appear as separate entries. Their books already live on the
+        // canonical row, so its count is the full figure.
+        $query = PublishingHouse::active()->canonicalOnly()->withCount(['books' => function ($q) {
             $q->where('type', 'book');
         }]);
 
         if ($request->filled('q')) {
-            $search = $request->input('q');
+            $search = $this->escapeLike($request->input('q'));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('country', 'like', "%{$search}%");
+                  ->orWhere('country', 'like', "%{$search}%")
+                  // An old spelling should still find the house it was merged
+                  // into, rather than returning nothing.
+                  ->orWhereHas('aliases', fn ($a) => $a->where('name', 'like', "%{$search}%"));
             });
         }
 
@@ -91,6 +105,17 @@ class PublisherController extends Controller
 
     public function publicShow(PublishingHouse $publisher)
     {
+        // A duplicate row that has been merged away 301s to the real house, so
+        // the two never compete for the same search terms. If the canonical
+        // row is inactive, fall through and render this one standalone rather
+        // than redirecting into a 404.
+        if ($publisher->isAlias()) {
+            $canonical = PublishingHouse::active()->find($publisher->canonical_publisher_id);
+            if ($canonical) {
+                return redirect()->route('publisher.show', $canonical, 301);
+            }
+        }
+
         // Re-fetch with active() scope + book count.
         $publisher = PublishingHouse::active()
             ->withCount(['books' => fn($q) => $q->where('type', 'book')])
@@ -120,5 +145,11 @@ class PublisherController extends Controller
         ];
 
         return view('publisher', compact('publisher', 'books', 'seo', 'schemas'));
+    }
+
+    /** Escape a user string for a LIKE pattern (backslash, % and _). */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 }

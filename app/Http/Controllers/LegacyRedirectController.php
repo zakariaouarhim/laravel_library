@@ -41,6 +41,12 @@ class LegacyRedirectController extends Controller
     public function publisher($id)
     {
         $publisher = PublishingHouse::findOrFail($id);
+        // A merged duplicate's id goes straight to the canonical page, so this
+        // is one 301 rather than /publisher/437 -> alias slug -> canonical slug.
+        $root = $publisher->groupRoot();
+        if ($root->id !== $publisher->id && $root->status === 'active') {
+            $publisher = $root;
+        }
         return redirect()->route('publisher.show', $publisher, 301);
     }
 

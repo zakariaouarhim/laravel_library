@@ -263,6 +263,13 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     Route::post('/publishing-houses',                  [AdminPublishingHouseController::class, 'store'])->name('publishing_houses.store');
     Route::get('/publishing-houses/api/{id}',          [AdminPublishingHouseController::class, 'show'])->name('publishing_houses.show');
     Route::put('/publishing-houses/api/{id}',          [AdminPublishingHouseController::class, 'update'])->name('publishing_houses.update');
+    // Duplicate-publisher merging: one house often exists as several rows
+    // ("عصير الكتب" / "عصير الكتب للنشر" / ...), because every importer
+    // resolves publishers by name. suggest-duplicates must stay ABOVE the
+    // {id} routes or it is swallowed by them.
+    Route::get('/publishing-houses/suggest-duplicates', [AdminPublishingHouseController::class, 'suggestDuplicates'])->name('publishing_houses.suggest-duplicates');
+    Route::post('/publishing-houses/{id}/link-canonical',   [AdminPublishingHouseController::class, 'linkCanonical'])->name('publishing_houses.link');
+    Route::post('/publishing-houses/{id}/unlink-canonical', [AdminPublishingHouseController::class, 'unlinkCanonical'])->name('publishing_houses.unlink');
     Route::delete('/publishing-houses/{id}',           [AdminPublishingHouseController::class, 'destroy'])->name('publishing_houses.destroy');
 
     // Contact messages

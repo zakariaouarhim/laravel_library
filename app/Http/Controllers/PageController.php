@@ -133,7 +133,9 @@ class PageController extends Controller
                 'categories' => Category::select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),
-                'publishers' => PublishingHouse::active()
+                // canonicalOnly: a merged duplicate 301s to the canonical
+                // page, so listing it would submit a redirect as a URL.
+                'publishers' => PublishingHouse::active()->canonicalOnly()
                     ->select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),

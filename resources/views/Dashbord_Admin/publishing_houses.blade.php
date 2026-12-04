@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="{{ asset('images/logo.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('css/sidebardaschboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/product.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/product.css') }}?v={{ filemtime(public_path('css/product.css')) }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ asset('js/csrf.js') }}" defer></script>
 </head>
@@ -144,6 +144,18 @@
                                     </td>
                                     <td>
                                         <div class="product-name">{{ $publisher->name }}</div>
+                                        {{-- One house often exists as several rows; these badges say
+                                             which rows have been merged into which. --}}
+                                        @if($publisher->canonical)
+                                            <span class="badge bg-info text-dark mt-1">
+                                                <i class="fas fa-link"></i>
+                                                اسم بديل لـ: {{ $publisher->canonical->name }}
+                                            </span>
+                                        @elseif($publisher->aliases_count > 0)
+                                            <span class="badge bg-secondary mt-1">
+                                                {{ $publisher->aliases_count }} اسم بديل
+                                            </span>
+                                        @endif
                                     </td>
                                     <td>{{ $publisher->country ?? '-' }}</td>
                                     <td>{{ $publisher->phone ?? '-' }}</td>
@@ -179,6 +191,25 @@
                                             >
                                                 <i class="fas fa-edit"></i>
                                             </button>
+                                            @if($publisher->canonical)
+                                                <button
+                                                    class="btn-action"
+                                                    style="color:#e67e22;"
+                                                    onclick="unlinkPublisher({{ $publisher->id }}, @js($publisher->name))"
+                                                    title="فك الربط وإرجاع الكتب"
+                                                >
+                                                    <i class="fas fa-unlink"></i>
+                                                </button>
+                                            @else
+                                                <button
+                                                    class="btn-action"
+                                                    style="color:#2980b9;"
+                                                    onclick="openLinkModal({{ $publisher->id }}, @js($publisher->name), {{ (int) $publisher->books_count }})"
+                                                    title="ربط كاسم بديل لدار نشر أخرى"
+                                                >
+                                                    <i class="fas fa-link"></i>
+                                                </button>
+                                            @endif
                                             <button
                                                 class="btn-action btn-delete"
                                                 onclick="deletePublisher({{ $publisher->id }})"
@@ -482,6 +513,43 @@
         </div>
     </div>
 
+    <!-- Link Publisher (merge a duplicate into the real house) Modal -->
+    <div class="modal fade" id="linkPublisherModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-link me-2"></i>ربط دار نشر مكررة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="linkAliasId">
+                    <input type="hidden" id="linkAliasBooks">
+                    <p class="mb-2">
+                        ربط <strong id="linkAliasName"></strong> كاسم بديل لدار نشر أخرى
+                        (نفس الدار بكتابة أخرى — مثال: «عصير الكتب» و«عصير الكتب للنشر والتوزيع»).
+                    </p>
+                    <div class="alert alert-warning py-2">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        <span id="linkMoveNotice"></span>
+                        يمكن التراجع عن هذا الإجراء بالضغط على «فك الربط».
+                    </div>
+
+                    <div id="linkSuggestions" class="mb-3"></div>
+
+                    <div class="mb-2">
+                        <label class="form-label">أو ابحث عن الدار الرئيسية</label>
+                        <input type="text" class="form-control" id="linkCanonicalSearch"
+                               placeholder="اكتب حرفين على الأقل..." autocomplete="off">
+                    </div>
+                    <div id="linkCanonicalResults" class="list-group"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
     <script>
@@ -589,6 +657,164 @@
             console.error(err);
             alert('حدث خطأ أثناء الحذف');
         });
+    };
+
+    /* ===================== Duplicate-publisher merging =====================
+       One real house often exists as several rows, because every importer
+       resolves publishers by name. Linking a row marks it as an alias and
+       MOVES its books onto the canonical row; unlinking puts them back.
+       Nothing is merged without the admin picking a target here. */
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+    }
+
+    let linkSearchTimer = null;
+
+    window.openLinkModal = function (id, name, booksCount) {
+        document.getElementById('linkAliasId').value = id;
+        document.getElementById('linkAliasBooks').value = booksCount;
+        document.getElementById('linkAliasName').textContent = name;
+        document.getElementById('linkCanonicalSearch').value = '';
+        document.getElementById('linkCanonicalResults').innerHTML = '';
+        document.getElementById('linkSuggestions').innerHTML =
+            '<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>جاري البحث عن تكرارات محتملة...</div>';
+
+        document.getElementById('linkMoveNotice').textContent = booksCount > 0
+            ? `سيتم نقل ${booksCount} كتاب إلى الدار الرئيسية.`
+            : 'لا توجد كتب مرتبطة بهذه الدار.';
+
+        new bootstrap.Modal(document.getElementById('linkPublisherModal')).show();
+
+        fetch(`/admin/publishing-houses/suggest-duplicates?id=${encodeURIComponent(id)}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            const box = document.getElementById('linkSuggestions');
+            const list = (data && data.suggestions) || [];
+
+            if (list.length === 0) {
+                box.innerHTML = '<div class="text-muted">لا توجد تكرارات محتملة. استخدم البحث بالأسفل.</div>';
+                return;
+            }
+
+            /* Deliberately worded as a suggestion: the same shared-prefix
+               signal also pairs genuinely different publishers, e.g.
+               "دار الفكر" with "دار الفكر المعاصر". */
+            let html = '<label class="form-label">أسماء مشابهة (تحقق قبل الربط — قد تكون دوراً مختلفة):</label>'
+                     + '<div class="list-group">';
+            list.forEach(function (p) {
+                html += `
+                    <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                            data-pub-id="${p.id}" data-pub-name="${escapeHtml(p.name)}">
+                        <span>${escapeHtml(p.name)}${p.country ? ` <small class="text-muted">(${escapeHtml(p.country)})</small>` : ''}</span>
+                        <span class="badge bg-primary">${p.books_count} كتاب</span>
+                    </button>`;
+            });
+            html += '</div>';
+            box.innerHTML = html;
+        })
+        .catch(() => {
+            document.getElementById('linkSuggestions').innerHTML =
+                '<div class="text-danger">فشل تحميل الاقتراحات.</div>';
+        });
+    };
+
+    /* Delegated so suggestion and search-result buttons share one handler and
+       no publisher name is ever interpolated into an inline onclick. */
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('#linkSuggestions [data-pub-id], #linkCanonicalResults [data-pub-id]');
+        if (!btn) { return; }
+        confirmLinkCanonical(btn.dataset.pubId, btn.dataset.pubName);
+    });
+
+    document.addEventListener('input', function (e) {
+        if (e.target.id !== 'linkCanonicalSearch') { return; }
+
+        const query = e.target.value.trim();
+        const results = document.getElementById('linkCanonicalResults');
+        clearTimeout(linkSearchTimer);
+
+        if (query.length < 2) { results.innerHTML = ''; return; }
+
+        linkSearchTimer = setTimeout(function () {
+            fetch(`/admin/search-publishers?q=${encodeURIComponent(query)}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(publishers => {
+                const aliasId = parseInt(document.getElementById('linkAliasId').value, 10);
+                const usable = (publishers || []).filter(p => p.id !== aliasId);
+
+                if (usable.length === 0) {
+                    results.innerHTML = '<div class="list-group-item text-muted">لا توجد نتائج</div>';
+                    return;
+                }
+
+                results.innerHTML = usable.map(p => `
+                    <button type="button" class="list-group-item list-group-item-action"
+                            data-pub-id="${p.id}" data-pub-name="${escapeHtml(p.name)}">
+                        ${escapeHtml(p.name)}
+                        ${p.country ? `<small class="text-muted">(${escapeHtml(p.country)})</small>` : ''}
+                    </button>`).join('');
+            })
+            .catch(() => {
+                results.innerHTML = '<div class="list-group-item text-danger">فشل البحث</div>';
+            });
+        }, 350);
+    });
+
+    function confirmLinkCanonical(canonicalId, canonicalName) {
+        const aliasId = document.getElementById('linkAliasId').value;
+        const aliasName = document.getElementById('linkAliasName').textContent;
+        const books = parseInt(document.getElementById('linkAliasBooks').value, 10) || 0;
+
+        const move = books > 0 ? `\n\nسيتم نقل ${books} كتاب إلى «${canonicalName}».` : '';
+        if (!confirm(`ربط «${aliasName}» كاسم بديل لـ «${canonicalName}»؟${move}`)) { return; }
+
+        /* csrfFetch attaches the token at call time and retries once on a 419
+           session rollover; Accept: application/json keeps a 422 from coming
+           back as an HTML redirect that .json() would throw on. */
+        csrfFetch(`/admin/publishing-houses/${aliasId}/link-canonical`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ canonical_id: Number(canonicalId) })
+        })
+        .then(r => r.json().catch(() => ({ success: false, message: 'حدث خطأ غير متوقع' }))
+                            .then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok || !data.success) {
+                alert(data.message || 'فشل ربط دار النشر');
+                return;
+            }
+            bootstrap.Modal.getInstance(document.getElementById('linkPublisherModal')).hide();
+            alert(data.message);
+            window.location.reload();
+        })
+        .catch(() => alert('فشل الاتصال بالخادم.'));
+    }
+
+    window.unlinkPublisher = function (id, name) {
+        if (!confirm(`فك ربط «${name}» وإرجاع كتبها إليها؟`)) { return; }
+
+        csrfFetch(`/admin/publishing-houses/${id}/unlink-canonical`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+        })
+        .then(r => r.json().catch(() => ({ success: false, message: 'حدث خطأ غير متوقع' }))
+                            .then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok || !data.success) {
+                alert(data.message || 'فشل فك الربط');
+                return;
+            }
+            alert(data.message);
+            window.location.reload();
+        })
+        .catch(() => alert('فشل الاتصال بالخادم.'));
     };
     </script>
 </body>

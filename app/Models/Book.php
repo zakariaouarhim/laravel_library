@@ -219,6 +219,28 @@ class Book extends Model
         return $this->belongsTo(PublishingHouse::class, 'publishing_house_id');
     }
 
+    /**
+     * Always store the CANONICAL publisher id, never an alias's.
+     *
+     * Ten ingestion paths resolve a publisher with
+     * firstOrCreate(['name' => ...]) and assign whatever id comes back
+     * (BookImportService, BookIngestionService, BookCoverImportService,
+     * BookEnrichmentService, BookAdminService, CatalogueLookupService,
+     * CatalogueDraftService, ScrapeAseerAlKotob, ScrapeBookHome,
+     * ReaderImportController). After duplicate publishers are merged those
+     * lookups still match the ALIAS row by name, so without this the next
+     * scrape would re-split the group and quietly undo the merge.
+     *
+     * Resolving here instead of at the ten call sites means every current and
+     * future write path is covered. The merge itself uses a query-builder
+     * update, which bypasses mutators - correct, since it targets the
+     * canonical row directly.
+     */
+    public function setPublishingHouseIdAttribute($value): void
+    {
+        $this->attributes['publishing_house_id'] = PublishingHouse::resolveCanonicalId($value);
+    }
+
     // Relationship to series
     public function series()
     {
