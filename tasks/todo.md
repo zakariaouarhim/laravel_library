@@ -538,3 +538,81 @@ Also found, not acted on: a spam **user account** (`user` id 72, display name
 middleware landed) - i.e. "sender has an account" is not a genuineness signal.
 The pre-purge dump holds 9,443 addresses and should be deleted once the 6
 remaining rows are confirmed good.
+
+---
+
+# Review - merging duplicate publishing houses (2026-12-04)
+
+## The problem, measured on production
+
+Every ingestion path resolves publishers with `firstOrCreate(['name' => ...])`
+and `2026_03_10_100001_link_orphaned_publishing_houses.php` minted a row per
+distinct legacy string, so one house exists as several rows.
+
+**24 duplicate groups covering 51 of 378 publishers.** `عصير الكتب` is four
+rows holding 86 books; `التنوير` is four rows holding 17; `مركز الأدب العربي`
+is two holding 61. Cost per split group: a fragmented publisher page, competing
+Organization schemas and sitemap entries, duplicate book-filter checkboxes, and
+weaker "more from this publisher" scoring (`BookController.php:305`).
+
+## Shape of the feature
+
+Mirrors `authors.canonical_author_id` (in live use, 8 links) with three
+deliberate differences:
+
+* **Merging MOVES the books.** `books.publishing_house_id` is repointed, so
+  every existing count, listing and filter keeps working. Authors resolves
+  aliases at read time, which here would have meant teaching ~8 read paths
+  about aliases (publisher page, index, counts, filters, sitemap, search,
+  admin table, recommendations).
+* **The alias row is kept live, NOT soft-deleted.** `publishing_houses.name` is
+  UNIQUE and UNIQUE applies to trashed rows, so a trashed alias makes the
+  importers' `first()` miss and then INSERT -> duplicate-key crash. And
+  `Route::bind('publisher')` resolves with `->first()`, so the old URL would
+  404 instead of 301. Keeping the row turns the unique name into a feature: it
+  reserves the spelling.
+* **`publisher_merges` records every moved book.** Moving loses which book came
+  from which row, so without it "unlink" could not restore and a mis-merge of
+  86 books would be unrecoverable.
+
+**`Book::setPublishingHouseIdAttribute`** is the piece without which the feature
+undoes itself: ten ingestion paths look publishers up by name and keep matching
+the alias, re-splitting the group on the next scrape. One mutator covers all
+ten instead of patching each.
+
+Nothing merges automatically - the shared-prefix signal also pairs
+`دار الفكر` with `دار الفكر المعاصر` and `Penguin` with `PENGUIN CLASSICS`,
+which are different publishers. The modal suggests, the admin decides, and the
+confirm step says how many books will move.
+
+## Bug found by the tests
+
+`moveFollows` first used a correlated `EXISTS` against `follows` inside a DELETE
+on `follows` - **MySQL error 1093**, "can't specify target table for update in
+FROM clause". The colliding users are now read in a separate statement. The
+merge test caught it; it would have 500'd on every merge where anyone followed
+the publisher.
+
+## Verified
+
+16 throwaway feature tests, 55 assertions, all passing (file removed after):
+the move and its audit trail, exact restore on unlink (only the books that
+merge moved, not the canonical's own), the mutator, self-link and own-alias
+rejection, chain flattening in both directions, the delete guard, the follows
+collision, the 301 plus its inactive-canonical fallback, one entry on the
+public index, old-spelling search, the legacy numeric URL, suggestions, 401 for
+non-admins. Chain-free invariant query returns 0.
+
+Deployed with `migrate --force` + `config:cache` + `route:cache` + `view:cache`
+as `www-data`. Production after deploy: 378 publishers, **0 aliased**, 0 audit
+rows - nothing merged until the admin acts.
+
+## Not done
+
+* **No merges performed.** The 24 groups are the admin's to work through. Worth
+  starting with `عصير الكتب` (4 rows, 86 books) and `التنوير` (4 rows, 17).
+* **Publisher names are still not in Meilisearch.** `Book::toSearchableArray()`
+  has no publisher field at all, so book search never matches a publisher name.
+  Separate feature, not de-duplication.
+* Local WAMP MySQL was stopped; started manually to test, shut down cleanly
+  afterwards. The `wampmysqld64` service needs elevation to start.
