@@ -616,3 +616,102 @@ rows - nothing merged until the admin acts.
   Separate feature, not de-duplication.
 * Local WAMP MySQL was stopped; started manually to test, shut down cleanly
   afterwards. The `wampmysqld64` service needs elevation to start.
+
+# Multiple images per product (gallery) — 2026-12-07
+
+Extra images beyond the single `books.image` cover, for books + accessories +
+bundles (all rows in `books`). Cover stays primary everywhere; gallery is
+additive. Admin panel in the existing edit modals with its own AJAX endpoints;
+storefront gets a thumbnail strip that swaps the main image.
+
+- [x] 1. Migration `create_book_images_table` (book_id FK, path, alt, sort_order, named indexes, unique path)
+- [x] 2. `BookImage` model (derived thumb/large paths, no file_exists probe) + `Book::images()` + eager load in `BookController::getBookPageData()`
+- [x] 3. `BookGalleryService` — add/delete/reorder; uniqid() in prefix; assert all 3 variants; deleteFiles() removes base+thumbs+large
+- [x] 4. `StoreBookImagesRequest` + `AdminBookImageController` (index/store/reorder/destroy, one response shape) + 4 routes using `{product}` (never `{book}` — that bind is slug-first)
+- [x] 5. Shared `partials/gallery-panel.blade.php` + `public/js/admin-book-gallery.js` (unnamed file input, no nested form)
+- [x] 6. Wire the 3 admin screens: product.blade.php, accessories.blade.php, bundles.blade.php
+- [x] 7. Storefront: strip + swap script in moredetail2.blade.php, CSS in moredetail-V2.css, cache-buster
+- [x] 8. Verify end to end (schema via SHOW COLUMNS, route:cache, real UI upload on all 3 screens, 3 variants on disk with dimensions, delete removes all 3, strip absent without extras, +1 query)
+
+## Review (2026-12-07, product gallery)
+
+Shipped as planned, nothing deferred. `books.image` is untouched, so the ~25
+cover call sites (cards, cart, checkout, orders, Open Graph, JSON-LD,
+Meilisearch) are byte-identical; the gallery is purely additive.
+
+**One table for all three kinds.** Books, accessories (`books.type='accessory'`)
+and bundles (`books.product_type='bundle'`) are rows in `books`, and all three
+render through `moredetail2.blade.php`, so `book_images.book_id -> books.id`
+covers everything with no polymorphic relation. The only per-kind work was
+including the shared panel in three edit modals.
+
+**Gallery files reuse `public/images/books/`** (+ `thumbs/`, `large/`) rather
+than a `gallery/` subtree. Those directories already exist and are already
+www-data-writable; three new ones created by PHP's `mkdir()` as whoever runs
+first is exactly the 2026-11-19 `large` root:root incident, which
+`ImageService::saveLargeVariant()` only logs a warning for. Gallery files are
+prefixed `gal{bookId}_{uniqid()}` so they are identifiable on disk.
+
+**Four hazards found while reading the code, each fixed in the design:**
+* The `{book}` route binding resolves **slug first, id second** on purpose
+  (`RouteServiceProvider:56`) — a book slugged "1984" would shadow id 1984 and
+  the admin would silently edit another product's gallery. The parameter is
+  `{product}`, which has no bind.
+* `ImageService::processLocalFile()` names files `{prefix}_{time()}_{mt_rand(100,999)}`,
+  so two uploads in the same second collide ~1-in-900 and one silently
+  overwrites the other. `uniqid()` now goes in the *prefix*; `uq_book_images_path`
+  is the backstop.
+* `saveLargeVariant()` only `Log::warning()`s, so a broken `large/` would ship a
+  row whose 800w `srcset` 404s — invisible on desktop, broken on retina.
+  `BookGalleryService::add()` now asserts all three variants exist and throws
+  naming the directory. **Verified** by replacing `large/` with a file: it threw
+  "تحقّق من صلاحيات الكتابة في images/books/large", wrote no row and left no
+  stray files.
+* `BookAdminService::processBookImage()` unlinks only the base file on replace,
+  orphaning `thumbs/` and `large/` forever. `BookGalleryService::deleteFiles()`
+  removes all three. (Pointing the cover path at it would fix the cover too —
+  deliberately out of scope.)
+
+**The panel's file input has no `name` attribute** and the partial contains no
+`<form>` or submit button. `DashboardProduct.js:164` and `admin-accessories.js`
+both build `new FormData(editForm)`; a named input would re-upload every gallery
+file on each cover save, and `name="image"` would hijack the cover. Asserted in
+`tests/js/book-gallery.test.js`.
+
+**Verified** (local, MySQL started manually — `wampmysqld64` needs elevation, so
+`mysqld --standalone`):
+* `SHOW COLUMNS` on the real DB: `path varchar(191)` (not 255 — `defaultStringLength`),
+  `sort_order smallint unsigned`, both named indexes, FK to `books.id`.
+* `route:cache` and `view:cache` both build; all 4 routes carry
+  `Authenticate` + `IsAdmin`.
+* A throwaway PHPUnit harness drove the real HTTP stack — 102 assertions, all
+  green: 401 unauthenticated, 403 non-admin, 3 uploads each producing 400/150/800
+  WebP variants on disk, sequential `sort_order`, reorder persisting and
+  rejecting foreign/short id sets, cross-product delete 404, delete removing the
+  row and all three files, the cap of 8 holding with its Arabic message, and
+  fake-image / oversize / empty uploads rejected with no row written. **Deleted
+  afterwards**: `phpunit.xml` has its sqlite lines commented out, so tests run
+  against the real `.env` MySQL database and a committed feature test would be a
+  footgun (`RefreshDatabase` there would wipe the dev DB).
+* Storefront: the strip renders with cover + N thumbs on a product with a
+  gallery and is **entirely absent** without one; all six variant URLs return
+  200; the `<link rel=preload>` still points at the cover; exactly **one**
+  `book_images` query on the page (`order by sort_order asc, id asc`), 16 total.
+* `npm run test:js`: **136 checks pass**, including 53 new for the admin panel
+  and 21 for the storefront swap (which runs the script extracted from the Blade
+  itself, so the test cannot drift from what ships). The panel suite caught a
+  real double-init bug — two `DOMContentLoaded` events, or the file included
+  twice, attached duplicate handlers and fired every upload/delete/reorder
+  twice. Fixed with a `ready` latch plus a `readyState` branch, which also means
+  the panel still boots if the script is ever evaluated after the event.
+
+Not deployed yet. Deploy needs `migrate --force` (the commit adds a migration)
+plus `config:cache route:cache view:cache`. Afterwards run
+`find public/images -type d ! -user www-data` — it must print nothing; this
+feature adds no directory, which is the point.
+
+Deliberately out of scope: no `alt` editor in v1 (the column ships, storefront
+falls back to "<title> — صورة N"); no lightbox; `SchemaBuilder` still emits a
+single `image` (emitting the gallery as an array is a real rich-result upside,
+separate change); the missing `public/images/book-placeholder.png` that ~25
+existing `onerror` handlers 404 on is left alone.
