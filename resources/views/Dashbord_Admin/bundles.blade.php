@@ -277,6 +277,10 @@
                     <div id="edit_savings" class="savings-preview mt-2" style="display:none;"></div>
                 </div>
 
+                {{-- Additional images. Uploads immediately via its own
+                     endpoints, independent of this modal's save. --}}
+                @include('Dashbord_Admin.partials.gallery-panel')
+
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
@@ -303,6 +307,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="{{ asset('js/admin-book-gallery.js') }}" defer></script>
 <script>
 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
@@ -453,6 +458,8 @@ function openEditModal(id) {
                 });
                 renderItemsPicker('edit_items_list', books, preselected);
                 updateSavings('edit_items_list', 'edit_price', 'edit_savings');
+                // Point the gallery panel at this bundle, before .show().
+                if (window.bookGallery) window.bookGallery.load(b.id);
                 new bootstrap.Modal(document.getElementById('editModal')).show();
             });
         });

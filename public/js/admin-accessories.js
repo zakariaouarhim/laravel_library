@@ -109,6 +109,11 @@ function editAccessory(id) {
             document.getElementById('editImagePreview').style.display = 'none';
         }
 
+        // Point the gallery panel at this accessory. Before .show(), so the
+        // fetch is already in flight; load() clears and guards against a stale
+        // response from a previously opened item.
+        if (window.bookGallery) window.bookGallery.load(item.id);
+
         editModal.show();
     })
     .catch(error => {

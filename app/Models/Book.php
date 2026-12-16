@@ -268,6 +268,24 @@ class Book extends Model
                     ->withTimestamps();
     }
 
+    /**
+     * ADDITIONAL product images — `image` stays the single primary cover that
+     * the cards, cart, checkout, orders and SEO builders all read. Works for
+     * accessories and bundles too, since those are rows in this same table.
+     *
+     * Ordered in the relation so an eager load on the product page comes back
+     * in the order the admin set, with id as a stable tie-break (sort_order is
+     * deliberately not unique).
+     *
+     * Not in $appends on purpose: it would serialise into every Book JSON
+     * response (getProductById, adminShow, ...) for no gain, because the admin
+     * gallery panel fetches its own list from AdminBookImageController.
+     */
+    public function images()
+    {
+        return $this->hasMany(BookImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function isBundle(): bool
     {
         return $this->product_type === 'bundle';

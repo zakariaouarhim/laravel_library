@@ -376,6 +376,10 @@
                             <input type="file" class="form-control" name="image" accept="image/*">
                             <small class="text-muted">اترك الحقل فارغاً للاحتفاظ بالصورة الحالية</small>
                         </div>
+
+                        {{-- Additional images. Uploads immediately via its own
+                             endpoints, independent of this form's save. --}}
+                        @include('Dashbord_Admin.partials.gallery-panel')
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
@@ -391,5 +395,6 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
     <script src="{{ asset('js/admin-accessories.js') }}" defer></script>
+    <script src="{{ asset('js/admin-book-gallery.js') }}" defer></script>
 </body>
 </html>

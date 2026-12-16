@@ -2,7 +2,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/book-card.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/moredetail-V2.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/moredetail-V2.css') }}?v={{ filemtime(public_path('css/moredetail-V2.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/carouselstyle.css') }}?v={{ filemtime(public_path('css/carouselstyle.css')) }}">
 @endpush
 
@@ -57,13 +57,48 @@
                         @if($book->is_new ?? false)
                         <span class="v2-badge-new">جديد</span>
                         @endif
-                        <img src="{{ asset($book->image) }}"
+                        <img id="v2MainImage"
+                             src="{{ asset($book->image) }}"
                              srcset="{{ asset($book->image) }} 400w, {{ asset($book->large_image) }} 800w"
                              sizes="(max-width: 768px) 90vw, 400px"
                              alt="{{ $book->title }}"
                              width="400" height="560"
                              fetchpriority="high" decoding="async">
                     </div>
+
+                    @if($book->images->isNotEmpty())
+                    {{-- Thumbnail strip, rendered ONLY when the product has
+                         extra gallery images. Clicking a thumb swaps the main
+                         image above.
+
+                         Thumb 1 is the cover and intentionally reuses
+                         asset($book->image) — the very URL already preloaded
+                         with fetchpriority=high in @push('head'), so it is a
+                         cache hit and costs zero extra bytes during the LCP
+                         window. ($book->thumbnail would be a second request.)
+
+                         <button> rather than <div> so keyboard and screen
+                         reader support come for free. --}}
+                    <div class="v2-thumbs" role="group" aria-label="صور المنتج">
+                        <button type="button" class="v2-thumb is-active" aria-pressed="true"
+                                aria-label="الصورة الرئيسية"
+                                data-full="{{ asset($book->image) }}"
+                                data-large="{{ asset($book->large_image) }}"
+                                data-alt="{{ $book->title }}">
+                            <img src="{{ asset($book->image) }}" alt="" width="64" height="86" decoding="async">
+                        </button>
+                        @foreach($book->images as $i => $galleryImage)
+                        <button type="button" class="v2-thumb" aria-pressed="false"
+                                aria-label="صورة {{ $i + 2 }}"
+                                data-full="{{ asset($galleryImage->path) }}"
+                                data-large="{{ asset($galleryImage->large_path) }}"
+                                data-alt="{{ $galleryImage->alt ?: $book->title . ' — صورة ' . ($i + 2) }}">
+                            <img src="{{ asset($galleryImage->thumb_path) }}" alt=""
+                                 width="64" height="86" loading="lazy" decoding="async">
+                        </button>
+                        @endforeach
+                    </div>
+                    @endif
 
                     <!-- Share buttons under image -->
                     <div class="v2-share">
@@ -658,6 +693,42 @@
     <script src="{{ asset('js/carousel.js') }}" defer></script>
     <script src="{{ asset('js/card.js') }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>
+
+    {{-- Gallery thumbnail strip: click a thumb to swap the main image. Inline
+         rather than a sixth file request on the LCP page; the CSP allows
+         'unsafe-inline' and three other inline blocks already live here. --}}
+    <script>
+    (function () {
+        var strip = document.querySelector('.v2-thumbs');
+        var main  = document.getElementById('v2MainImage');
+        if (!strip || !main) { return; }
+
+        strip.addEventListener('click', function (e) {
+            var btn = e.target.closest('.v2-thumb');
+            if (!btn || btn.classList.contains('is-active')) { return; }
+
+            var full  = btn.dataset.full;
+            var large = btn.dataset.large || full;
+
+            // srcset BEFORE src: with a srcset present the browser picks its
+            // candidate from there, so setting src first would fire a
+            // throw-away request for the old 400w file.
+            main.srcset = full + ' 400w, ' + large + ' 800w';
+            main.src    = full;
+            main.alt    = btn.dataset.alt || main.alt;
+            // The cover was preloaded at high priority for LCP; a swap the user
+            // asked for is an ordinary fetch.
+            main.removeAttribute('fetchpriority');
+
+            var thumbs = strip.querySelectorAll('.v2-thumb');
+            for (var i = 0; i < thumbs.length; i++) {
+                var active = thumbs[i] === btn;
+                thumbs[i].classList.toggle('is-active', active);
+                thumbs[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+            }
+        });
+    })();
+    </script>
 
     @auth
     <script>

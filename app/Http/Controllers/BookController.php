@@ -182,6 +182,9 @@ class BookController extends Controller
         $book = Book::with([
                 'category.parent', 'categories', 'primaryAuthor', 'publishingHouse', 'series',
                 'reviewsWithUsers', 'quotesWithUsers',
+                // Extra gallery images for the thumbnail strip; one query for
+                // the whole page, and the relation's own ordering is honoured.
+                'images',
                 'bundles' => fn($q) => $q->select('books.id', 'books.title', 'books.price', 'books.image', 'books.series_id', 'books.quantity'),
                 'items'   => fn($q) => $q->orderBy('volume_number'),
             ])

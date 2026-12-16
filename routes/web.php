@@ -11,6 +11,7 @@ use App\Http\Controllers\AdminClientController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\AdminBookController;
+use App\Http\Controllers\AdminBookImageController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\CategoryController;
@@ -161,6 +162,20 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     Route::get('/products/api/{id}', [AdminBookController::class, 'getProductById'])->name('products.api.show');
     Route::put('/products/api/{id}', [AdminBookController::class, 'updateProduct'])->name('products.api.update');
     Route::delete('/products/api/{id}', [AdminBookController::class, 'destroyProduct'])->name('products.api.destroy');
+
+    // Product gallery — the ADDITIONAL images beyond books.image. Kind-neutral
+    // on purpose: these same four endpoints serve the books, accessories AND
+    // bundles edit modals, because all three are rows in `books`. The separate
+    // /product-images prefix keeps them clear of the /products/{id} wildcards.
+    //
+    // The parameter is {product}, NEVER {book}: RouteServiceProvider binds
+    // `book` slug-first (a slug can be all digits), so a numeric id would be
+    // shadowed by any product slugged the same and the admin would silently
+    // edit the wrong product's gallery.
+    Route::get('/product-images/{product}',            [AdminBookImageController::class, 'index'])->name('product-images.index');
+    Route::post('/product-images/{product}',           [AdminBookImageController::class, 'store'])->name('product-images.store');
+    Route::post('/product-images/{product}/reorder',   [AdminBookImageController::class, 'reorder'])->name('product-images.reorder');
+    Route::delete('/product-images/{product}/{image}', [AdminBookImageController::class, 'destroy'])->name('product-images.destroy');
 
     // Quick stock adjustment (dashboard low-stock panel)
     Route::patch('/products/{id}/stock', [AdminBookController::class, 'updateStock'])->name('products.update-stock');

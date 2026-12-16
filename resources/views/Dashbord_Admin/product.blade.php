@@ -644,6 +644,10 @@
                             <small class="text-muted">اترك الحقل فارغاً للاحتفاظ بالصورة الحالية — تحريك أشرطة القصّ يقصّ الصورة الحالية عند الحفظ</small>
                         </div>
 
+                        {{-- Additional images. Uploads immediately via its own
+                             endpoints, independent of this form's save. --}}
+                        @include('Dashbord_Admin.partials.gallery-panel')
+
                         <!-- SEO override fields. Populated by editProduct() JS from the product's stored values. -->
                         <div class="accordion mb-3" id="editSeoAccordion">
                             <div class="accordion-item">
@@ -693,6 +697,7 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
     <script src="{{ asset('js/DashboardProduct.js') }}" defer></script>
+    <script src="{{ asset('js/admin-book-gallery.js') }}" defer></script>
     <script>
     // Multi-category checkbox/radio logic
     function setupCategoryCheckboxes(prefix) {
@@ -1109,6 +1114,11 @@
                 const checked = document.querySelectorAll('.edit-category-cb:checked');
                 if (hint) hint.style.cssText = checked.length > 1 ? '' : 'display:none !important;';
             }
+
+            // Point the gallery panel at this product. Called here, not from a
+            // show.bs.modal handler, because .show() runs after this and would
+            // race the in-flight fetch; load() clears and has its own guard.
+            if (window.bookGallery) window.bookGallery.load(product.id);
 
             new bootstrap.Modal(document.getElementById('editProductModal')).show();
         })
