@@ -936,3 +936,8 @@ Throwaway feature test (deleted), one wishlist user:
 | rolled back, nobody wishlisted | none            | none  |
 No catch-up: there is no price history to find the missed cuts, and an old
 "price dropped" notice can be wrong by now.
+
+## Deploy (2026-12-16, commit dc900e3)
+pull → config/route/view:cache → php8.2-fpm reload (no migration).
+Home and a book page 200, admin 302 to login, notifyPriceDrop() and
+BookObserver::updated() loaded, 0 production.ERROR since the deploy.
