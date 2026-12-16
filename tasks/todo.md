@@ -734,3 +734,55 @@ falls back to "<title> — صورة N"); no lightbox; `SchemaBuilder` still emit
 single `image` (emitting the gallery as an array is a real rich-result upside,
 separate change); the missing `public/images/book-placeholder.png` that ~25
 existing `onerror` handlers 404 on is left alone.
+
+# Customer search: stale index, matching, speed (2026-12-16)
+
+Trigger: "مئة وتسعة 109 (...)" not found by "109" (failed 18× in the search log)
+while the admin `LIKE` search finds it. Plan: ~/.claude/plans (approved).
+
+- [x] 1. Index sync: explicit `searchable()` in `updateProduct`; reindex in RewriteBookDescriptions; reindex on publisher rename/merge/unmerge
+- [x] 2. Matching: `publisher` indexed, `stopWords ['ال']`, ASCII digits in title + query, `matchingStrategy: frequency`
+- [x] 3. BookSearchService: one Meilisearch builder (ids only); `matchingIds` + `booksQuery`; dropdown sends slug `url` + thumbnail; drop dead `searchBooksAjax`
+- [x] 4. header.js: 200 ms debounce, slug links, HTML escaping, `?v=` on all 20 includes
+- [x] 5. Results sidebar: only matching categories/publishers, with counts
+- [x] 6. Verify locally (query set, controller sync path, facets, JS suite)
+- [x] 7. Deploy (queue:restart, scout:sync-index-settings, scout:import) + verify on production
+
+## Review (local, before deploy)
+Root cause of "109": the Meilisearch doc for book 1576 still had the old title.
+`updateProduct()` saves with `saveQuietly()`, so Scout only heard about an edit
+when the request also carried categories. Production showed no index job at all
+for the 17:37 save. Description rewrites (`DB::table`) were never reindexed.
+
+Verified locally:
+- Throwaway HTTP test (deleted, not committed): an admin edit with no categories
+  updates the index; the same test FAILS against the old controller. Publisher
+  rename and description-rewrite reindex paths also pass. DB and index then
+  agree on every field for every book (0 stale).
+- Query set before/after: القرآن 334 → 4, القرءان (typo) 334 → 9 with the Quran
+  first, الله 334 → 94, Arabic-Indic digits fold to ASCII; nothing regressed, so
+  the `ال` stop word stays.
+- All 45 sidebar badges equal the total you get after clicking them (parents
+  roll up their subcategories; the category filter now includes subcategories).
+- `npm run test:js`: 167 passed (31 new); the new suite fails against the old
+  header.js. route:cache + view:cache build.
+
+Out of scope, flagged to the user: `user_notifications.url` varchar(191) vs ~300
+char Arabic slug URLs (the 500 on the admin's first save of book 1576); no cron
+runs the Laravel scheduler on the VPS; `saveQuietly()` also skips the homepage
+cache bust on admin edits.
+
+## Deploy (2026-12-16, commit 4ce37d5)
+pull → config/route/view:cache → queue:restart (waited for the new worker pid,
+since SCOUT_QUEUE=true and the old worker would index without `publisher`) →
+scout:sync-index-settings → scout:import → php8.2-fpm reload. All as www-data.
+
+Verified on alfokara.com:
+- Index: 1,349 docs = 1,349 books, 0 stale fields (was 1 title + 8 descriptions).
+- "109", "١٠٩", "سجناء ١٥٠٠", "عصير الكتب" (96 = its whole catalogue),
+  "مركز براهين" all find their books now; "القرآن" 872 → 13.
+- Results page HTML: "109" 633 KB → 84 KB; "الرواية" 703 KB → 251 KB
+  (gzip 38 KB → 25 KB). Server time unchanged (50–160 ms).
+- Autocomplete: 864 B, ~30 ms server-side; suggestion URL answers 200 directly.
+- header.js served as ?v=1797458413. 17 sidebar badges spot-checked: all match.
+- 0 production.ERROR since deploy; admin pages still 302 to login.
