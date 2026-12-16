@@ -874,3 +874,34 @@ pull → config/route/view:cache → php8.2-fpm reload (no migration).
   25 and 22 and wrote in-app rows 88–90; both links answer 200.
 - 0 subscriptions now waiting on an in-stock book; 0 failed notifications and
   0 production.ERROR since the deploy.
+
+# Wishlist "back in stock" missed most restocks (2026-12-16)
+
+The wishlist notice lived in BookObserver::updating, so it only fired on loud
+model saves: the product edit and dashboard stock edit (saveQuietly) and order
+cancellations (query-builder update) never sent it. On production: 7 wishlist
+entries on books now in stock missed it (6 users, 6 books, June–November).
+After the previous fix, a user on both lists would also have got two notices.
+
+- [x] BookAdminService::notifyBackInStock($bookId) is now the one entry point:
+      subscribers (e-mail + in-app) then wishlist users (in-app), skipping
+      users the subscriber notice already covered. After commit, guarded.
+      notifyStockSubscribers/notifyWishlistUsers are private behind it.
+- [x] Product edit, dashboard stock edit, OrderService and BookObserver::updated
+      all call it; the back_in_stock branch left BookObserver::updating.
+      Price-drop notice unchanged (notifyWishlistPriceDrop).
+
+## Review (local)
+Throwaway feature test (deleted), subscriber + wishlist user per case:
+| case                       | deployed e04fc5c        | fixed            |
+|----------------------------|-------------------------|------------------|
+| product edit 0→5           | wishlist missed         | both told        |
+| dashboard stock edit 0→5   | wishlist missed         | both told        |
+| order cancelled 0→1        | wishlist missed         | both told        |
+| bundle edit / model save   | both told               | both told        |
+| user on both lists         | 2 in-app notices        | 1                |
+| rolled back / 2→5          | none                    | none             |
+| price drop                 | wishlist told           | wishlist told    |
+
+## Flagged, not fixed
+The product edit's saveQuietly() also skips the wishlist price-drop notice.

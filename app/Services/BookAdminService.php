@@ -96,36 +96,39 @@ class BookAdminService
     }
 
     /**
-     * notifyStockSubscribers() for a book that just came back into stock by
-     * any path other than the product edit (which calls it directly): order
-     * cancellations/returns via OrderService, and every loud model save via
-     * BookObserver (bundle and accessory edits, received shipments). Before
-     * these two hooks, those paths restocked books silently and the
-     * subscribers waited forever.
+     * Tell everyone waiting for a book that it is back in stock: the "notify
+     * me" subscribers (e-mail + in-app) and the users who wishlisted it
+     * (in-app). The one entry point for every restock path: the product and
+     * dashboard stock edits (quiet saves), BookObserver::updated for every
+     * other model save (bundle and accessory edits, received shipments), and
+     * OrderService for cancelled/failed/returned orders (query-builder
+     * update). Before, each audience was wired to a different subset of those
+     * paths and both missed some.
      *
      * Runs once the surrounding transaction commits, so a rolled-back restock
-     * e-mails no one and no SMTP call holds the transaction's row locks; at
+     * notifies no one and no SMTP call holds the transaction's row locks; at
      * once when there is no transaction. Guarded: the stock change is already
      * committed, so a notification failure must not turn it into an error.
      */
-    public function notifyStockSubscribersAfterCommit(int $bookId): void
+    public function notifyBackInStock(int $bookId): void
     {
         DB::afterCommit(function () use ($bookId) {
             try {
                 if ($book = Book::find($bookId)) {
-                    $this->notifyStockSubscribers($book);
+                    $notified = $this->notifyStockSubscribers($book);
+                    $this->notifyWishlistUsers($book, $notified);
                 }
             } catch (\Throwable $e) {
-                \Log::error("Restock notifications failed for book {$bookId}: " . $e->getMessage());
+                \Log::error("Back-in-stock notifications failed for book {$bookId}: " . $e->getMessage());
             }
         });
     }
 
     /**
-     * Notify users who subscribed to stock alerts for a book.
-     * Sends email + creates in-app notification.
+     * E-mail + in-app notice to the users who asked to be told when the book
+     * is back. Returns the ids of the users it covered.
      */
-    public function notifyStockSubscribers(Book $product): void
+    private function notifyStockSubscribers(Book $product): array
     {
         $notifications = StockNotification::where('book_id', $product->id)
             ->whereNull('notified_at')
@@ -155,6 +158,31 @@ class BookAdminService
                     \Log::error('Stock in-app notification failed for book ' . $product->id . ', user ' . $notification->user_id . ': ' . $notifyError->getMessage());
                 }
             }
+        }
+
+        return $notifications->pluck('user_id')->filter()->all();
+    }
+
+    /**
+     * In-app notice to the users who wishlisted the book, skipping those the
+     * subscriber notice above already covered (one notice per user).
+     */
+    private function notifyWishlistUsers(Book $product, array $alreadyNotified): void
+    {
+        $userIds = DB::table('wishlists')
+            ->where('book_id', $product->id)
+            ->whereNotIn('user_id', $alreadyNotified)
+            ->distinct()
+            ->pluck('user_id');
+
+        foreach ($userIds as $userId) {
+            UserNotification::create([
+                'user_id' => $userId,
+                'type'    => 'back_in_stock',
+                'title'   => 'كتاب متوفر مجدداً',
+                'body'    => 'الكتاب «' . $product->title . '» أصبح متوفراً مجدداً في المكتبة',
+                'url'     => route('moredetail2.page', $product),
+            ]);
         }
     }
 }

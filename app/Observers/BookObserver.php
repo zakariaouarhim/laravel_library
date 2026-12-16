@@ -24,35 +24,28 @@ class BookObserver
 
     /**
      * Handle the Book "updating" event.
-     * - Notify wishlist users when a book comes back in stock.
      * - Notify wishlist users when a book's price drops.
+     * (Back in stock is handled in updated(), for both audiences.)
      */
     public function updating(Book $book): void
     {
         $this->forgetHomepageCaches();
         $this->forgetRelatedCaches($book);
-        // Back in stock: quantity changed from 0 to > 0
-        if ($book->isDirty('quantity')
-            && $book->getOriginal('quantity') == 0
-            && $book->quantity > 0
-        ) {
-            $this->notifyWishlistUsers($book, 'back_in_stock');
-        }
 
         // Price drop: price decreased
         if ($book->isDirty('price')
             && $book->getOriginal('price') > $book->price
         ) {
-            $this->notifyWishlistUsers($book, 'price_drop');
+            $this->notifyWishlistPriceDrop($book);
         }
     }
 
     /**
-     * Handle the Book "updated" event: e-mail the "notify me" subscribers when
-     * a save brings the book back into stock. In `updated`, not `updating`, so
-     * it only fires once the row is written; getOriginal() still holds the
-     * old quantity here. The product edit and the dashboard stock edit save
-     * quietly and call notifyStockSubscribers() themselves.
+     * Handle the Book "updated" event: tell the "notify me" subscribers and the
+     * wishlist users when a save brings the book back into stock. In `updated`,
+     * not `updating`, so it only fires once the row is written; getOriginal()
+     * still holds the old quantity here. The product edit and the dashboard
+     * stock edit save quietly and call notifyBackInStock() themselves.
      */
     public function updated(Book $book): void
     {
@@ -60,7 +53,7 @@ class BookObserver
             && (int) $book->getOriginal('quantity') <= 0
             && (int) $book->quantity > 0
         ) {
-            app(BookAdminService::class)->notifyStockSubscribersAfterCommit($book->id);
+            app(BookAdminService::class)->notifyBackInStock($book->id);
         }
     }
 
@@ -143,34 +136,23 @@ class BookObserver
     }
 
     /**
-     * Notify users who have this book in their wishlist.
+     * Notify users who have this book in their wishlist that its price dropped.
+     * (Their back-in-stock notice lives in BookAdminService::notifyBackInStock.)
      */
-    private function notifyWishlistUsers(Book $book, string $type): void
+    private function notifyWishlistPriceDrop(Book $book): void
     {
         $userIds = DB::table('wishlists')
             ->where('book_id', $book->id)
             ->pluck('user_id');
 
         foreach ($userIds as $userId) {
-            if ($type === 'back_in_stock') {
-                UserNotification::create([
-                    'user_id' => $userId,
-                    'type'    => 'back_in_stock',
-                    'title'   => 'كتاب متوفر مجدداً',
-                    'body'    => 'الكتاب «' . $book->title . '» أصبح متوفراً مجدداً في المكتبة',
-                    'url'     => route('moredetail2.page', $book),
-                ]);
-            } elseif ($type === 'price_drop') {
-                $oldPrice = $book->getOriginal('price');
-                $newPrice = $book->price;
-                UserNotification::create([
-                    'user_id' => $userId,
-                    'type'    => 'price_drop',
-                    'title'   => 'انخفاض سعر كتاب',
-                    'body'    => 'انخفض سعر «' . $book->title . '» من ' . $oldPrice . ' إلى ' . $newPrice . ' د.م',
-                    'url'     => route('moredetail2.page', $book),
-                ]);
-            }
+            UserNotification::create([
+                'user_id' => $userId,
+                'type'    => 'price_drop',
+                'title'   => 'انخفاض سعر كتاب',
+                'body'    => 'انخفض سعر «' . $book->title . '» من ' . $book->getOriginal('price') . ' إلى ' . $book->price . ' د.م',
+                'url'     => route('moredetail2.page', $book),
+            ]);
         }
     }
 }

@@ -683,9 +683,9 @@ class AdminBookController extends Controller
                 \Log::warning("Product {$product->id} saved, but search reindex failed: " . $e->getMessage());
             }
 
-            // Notify stock subscribers if restocked
+            // Back in stock: tell the subscribers and the wishlist users
             if ($wasOutOfStock && $product->quantity > 0) {
-                $this->adminService->notifyStockSubscribers($product);
+                $this->adminService->notifyBackInStock($product->id);
             }
 
             if ($request->ajax()) {
@@ -773,7 +773,7 @@ class AdminBookController extends Controller
 
         // Notify waiting customers if the book just came back into stock.
         if ($wasOutOfStock && $product->quantity > 0) {
-            $this->adminService->notifyStockSubscribers($product);
+            $this->adminService->notifyBackInStock($product->id);
         }
 
         return response()->json([

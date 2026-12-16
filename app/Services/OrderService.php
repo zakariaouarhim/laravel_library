@@ -150,10 +150,10 @@ class OrderService
             ]);
 
             // The query-builder update above skips BookObserver, so a book this
-            // return brings back into stock has to tell its subscribers here.
-            // Deferred to after updateStatus()'s transaction commits.
+            // return brings back into stock has to tell its subscribers and
+            // wishlist users here, after updateStatus()'s transaction commits.
             if ($before <= 0 && $after > 0) {
-                app(BookAdminService::class)->notifyStockSubscribersAfterCommit($bookId);
+                app(BookAdminService::class)->notifyBackInStock($bookId);
             }
         }
     }
