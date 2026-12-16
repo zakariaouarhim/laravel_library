@@ -829,3 +829,41 @@ pull → migrate --force → config/route/view:cache → php8.2-fpm reload, as w
   e-mailed at 17:36) got its missing in-app row 87. Both store the full
   249-char URL, which answers 200.
 - 0 failed notifications and 0 production.ERROR since the deploy.
+
+# Restock never reached "notify me" subscribers (2026-12-16)
+
+Three subscriptions waited on in-stock books. Traced on production with the
+inventory_logs trigger rows and the nginx log:
+- Book 871 (subs 23, 25): back 0 → 1 on 2026-11-19 23:20 when the admin
+  cancelled order 153. OrderService::adjustStock returns stock with a
+  query-builder update: no observer, no notifyStockSubscribers().
+- Bundle 904 (sub 22): back 0 → 5 on 2026-12-04 12:27:36 via
+  POST /admin/bundles/904. AdminBundleController::update never notified.
+Root cause: the notification was wired into two controller actions (product
+edit, dashboard stock edit); every other path that raises stock (order
+cancel/fail/return, bundle edit, accessory edit, shipment receive) skipped it.
+
+- [x] BookAdminService::notifyStockSubscribersAfterCommit($bookId): runs
+      notifyStockSubscribers() after the outer transaction commits (at once
+      without one), guarded so a committed restock never becomes an error.
+- [x] BookObserver::updated: quantity ≤0 → >0 on any loud save → the above.
+      Covers bundles, accessories, shipments and future paths in one place.
+- [x] OrderService::adjustStock: same call when a return takes a book ≤0 → >0.
+- Product edit / stock edit unchanged (quiet saves + their own explicit call).
+
+## Review (local)
+Throwaway feature test (deleted), Mail faked, real routes/services:
+| case                         | old code     | fixed        |
+|------------------------------|--------------|--------------|
+| order cancelled 0→1          | not notified | 1 mail+in-app|
+| bundle edit 0→5 (HTTP)       | not notified | 1 mail+in-app|
+| accessory edit 0→3 (HTTP)    | not notified | 1 mail+in-app|
+| model save 0→7 (shipments)   | not notified | 1 mail+in-app|
+| product edit 0→5 (HTTP)      | 1            | 1 (no double)|
+| restock rolled back          | none         | none         |
+| already in stock 2→5         | none         | none         |
+
+## Flagged, not fixed
+Wishlist "back in stock" notices (BookObserver::updating) have the same
+blind spots: order cancellations and the product/stock edits (saveQuietly)
+never send them.

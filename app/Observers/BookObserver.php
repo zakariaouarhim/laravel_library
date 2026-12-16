@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\Book;
 use App\Models\Follow;
 use App\Models\UserNotification;
+use App\Services\BookAdminService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -43,6 +44,23 @@ class BookObserver
             && $book->getOriginal('price') > $book->price
         ) {
             $this->notifyWishlistUsers($book, 'price_drop');
+        }
+    }
+
+    /**
+     * Handle the Book "updated" event: e-mail the "notify me" subscribers when
+     * a save brings the book back into stock. In `updated`, not `updating`, so
+     * it only fires once the row is written; getOriginal() still holds the
+     * old quantity here. The product edit and the dashboard stock edit save
+     * quietly and call notifyStockSubscribers() themselves.
+     */
+    public function updated(Book $book): void
+    {
+        if ($book->wasChanged('quantity')
+            && (int) $book->getOriginal('quantity') <= 0
+            && (int) $book->quantity > 0
+        ) {
+            app(BookAdminService::class)->notifyStockSubscribersAfterCommit($book->id);
         }
     }
 

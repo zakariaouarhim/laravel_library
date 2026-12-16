@@ -8,6 +8,7 @@ use App\Models\Book;
 use App\Models\PublishingHouse;
 use App\Models\StockNotification;
 use App\Models\UserNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Intervention\Image\Laravel\Facades\Image;
 
@@ -92,6 +93,32 @@ class BookAdminService
             ['name' => $name],
             ['status' => 'active']
         )->id;
+    }
+
+    /**
+     * notifyStockSubscribers() for a book that just came back into stock by
+     * any path other than the product edit (which calls it directly): order
+     * cancellations/returns via OrderService, and every loud model save via
+     * BookObserver (bundle and accessory edits, received shipments). Before
+     * these two hooks, those paths restocked books silently and the
+     * subscribers waited forever.
+     *
+     * Runs once the surrounding transaction commits, so a rolled-back restock
+     * e-mails no one and no SMTP call holds the transaction's row locks; at
+     * once when there is no transaction. Guarded: the stock change is already
+     * committed, so a notification failure must not turn it into an error.
+     */
+    public function notifyStockSubscribersAfterCommit(int $bookId): void
+    {
+        DB::afterCommit(function () use ($bookId) {
+            try {
+                if ($book = Book::find($bookId)) {
+                    $this->notifyStockSubscribers($book);
+                }
+            } catch (\Throwable $e) {
+                \Log::error("Restock notifications failed for book {$bookId}: " . $e->getMessage());
+            }
+        });
     }
 
     /**

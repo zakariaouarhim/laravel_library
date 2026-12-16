@@ -148,6 +148,13 @@ class OrderService
                 'reference_type'  => 'order',
                 'reference_id'    => $order->id,
             ]);
+
+            // The query-builder update above skips BookObserver, so a book this
+            // return brings back into stock has to tell its subscribers here.
+            // Deferred to after updateStatus()'s transaction commits.
+            if ($before <= 0 && $after > 0) {
+                app(BookAdminService::class)->notifyStockSubscribersAfterCommit($bookId);
+            }
         }
     }
 
