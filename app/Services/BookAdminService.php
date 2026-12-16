@@ -112,14 +112,21 @@ class BookAdminService
                 \Log::error('Stock notification email failed for book ' . $product->id . ': ' . $mailError->getMessage());
             }
 
+            // Guarded like the e-mail: an exception here used to end the loop,
+            // so every later subscriber was never e-mailed, and nothing retries
+            // them while the book stays in stock.
             if ($notification->user_id) {
-                UserNotification::create([
-                    'user_id' => $notification->user_id,
-                    'type'    => 'stock_available',
-                    'title'   => 'الكتاب متوفر الآن',
-                    'body'    => '«' . $product->title . '» أصبح متوفراً. أضفه للسلة قبل نفاد الكمية!',
-                    'url'     => route('moredetail2.page', $product),
-                ]);
+                try {
+                    UserNotification::create([
+                        'user_id' => $notification->user_id,
+                        'type'    => 'stock_available',
+                        'title'   => 'الكتاب متوفر الآن',
+                        'body'    => '«' . $product->title . '» أصبح متوفراً. أضفه للسلة قبل نفاد الكمية!',
+                        'url'     => route('moredetail2.page', $product),
+                    ]);
+                } catch (\Exception $notifyError) {
+                    \Log::error('Stock in-app notification failed for book ' . $product->id . ', user ' . $notification->user_id . ': ' . $notifyError->getMessage());
+                }
             }
         }
     }

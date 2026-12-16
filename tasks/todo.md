@@ -786,3 +786,37 @@ Verified on alfokara.com:
 - Autocomplete: 864 B, ~30 ms server-side; suggestion URL answers 200 directly.
 - header.js served as ?v=1797458413. 17 sidebar badges spot-checked: all match.
 - 0 production.ERROR since deploy; admin pages still 302 to login.
+
+# Notification url column too short (2026-12-16)
+
+`user_notifications.url` was varchar(191) (Schema::defaultStringLength). It
+stores route('moredetail2.page', $book), whose Arabic slug is percent-encoded
+(6 bytes a letter): 73 of 1,357 production book URLs are longer, max 391.
+Production log: 2 failures, "Data too long for column 'url'":
+- 2026-06-12 22:38, adding book 1024: its new-book notices were lost, admin got a 500.
+- 2026-12-16 17:36, restocking book 1576: admin got a 500; subscriber 31 was
+  e-mailed but got no in-app notice; the exception ended the loop, so
+  subscriber 32 was never e-mailed and is still waiting (nothing retries while
+  the book stays in stock).
+
+- [x] Migration 2026_12_16_000001: `url` → TEXT nullable (slugs have no cap,
+      nothing indexes the column). down() shrinks back, failing rather than
+      truncating if a longer url exists.
+- [x] BookAdminService::notifyStockSubscribers: guard the in-app insert the way
+      the e-mail already was, so one failure can't stop the remaining subscribers.
+
+## Review (local)
+Throwaway feature test (deleted; no RefreshDatabase): a book with a 417-char
+URL, quantity 0, two subscribers, real PUT admin/products/api/{id} to quantity 5.
+| code / column        | status | never e-mailed | in-app rows |
+|----------------------|--------|----------------|-------------|
+| old / varchar(191)   | 500    | 1              | 0           |  ← production's failure
+| guard / varchar(191) | 200    | 0              | 0           |
+| old / TEXT           | 200    | 0              | 2           |
+| guard / TEXT         | 200    | 0              | 2 (full url)|
+Rollback + re-migrate clean; existing rows kept; fixture fully removed.
+
+## Not this bug (flagged)
+3 other subscriptions wait on in-stock books with short URLs (book 904: id 22;
+book 871: ids 23, 25) and no logged error: some stock path raises quantity
+without calling notifyStockSubscribers.
