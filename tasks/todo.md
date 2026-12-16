@@ -820,3 +820,12 @@ Rollback + re-migrate clean; existing rows kept; fixture fully removed.
 3 other subscriptions wait on in-stock books with short URLs (book 904: id 22;
 book 871: ids 23, 25) and no logged error: some stock path raises quantity
 without calling notifyStockSubscribers.
+
+## Deploy (2026-12-16, commit 5ef1d00)
+pull → migrate --force → config/route/view:cache → php8.2-fpm reload, as www-data.
+- `user_notifications.url` is `text`, NULL allowed; all 85 rows kept.
+- Book 1576 catch-up: notifyStockSubscribers() picked only subscriber 32
+  (user 82): e-mailed, notified_at set, in-app row 86. User 81 (already
+  e-mailed at 17:36) got its missing in-app row 87. Both store the full
+  249-char URL, which answers 200.
+- 0 failed notifications and 0 production.ERROR since the deploy.
