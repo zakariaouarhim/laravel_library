@@ -599,6 +599,7 @@ class AdminBookController extends Controller
                 ? (int) $validated['publishing_house_id']
                 : $this->adminService->findOrCreatePublishingHouse($validated['publishing_house'] ?? null);
             $wasOutOfStock = ($product->quantity == 0);
+            $oldPrice = (float) $product->price;
 
             // Update fields
             $product->title = $validated['title'];
@@ -686,6 +687,12 @@ class AdminBookController extends Controller
             // Back in stock: tell the subscribers and the wishlist users
             if ($wasOutOfStock && $product->quantity > 0) {
                 $this->adminService->notifyBackInStock($product->id);
+            }
+
+            // Price drop: tell the wishlist users (the quiet save above skips
+            // BookObserver, which sends it for every other save)
+            if ((float) $product->price < $oldPrice) {
+                $this->adminService->notifyPriceDrop($product->id, $oldPrice, (float) $product->price);
             }
 
             if ($request->ajax()) {

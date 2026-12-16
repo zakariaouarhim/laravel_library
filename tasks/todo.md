@@ -912,3 +912,27 @@ pull → config/route/view:cache → php8.2-fpm reload (no migration).
   (each re-checked first: still wishlisted, in stock, not yet notified).
   All 6 links answer 200. Re-running the gap scan: missed=0.
 - 0 failed notifications and 0 production.ERROR since the deploy.
+
+# Wishlist price-drop notice skipped the product edit (2026-12-16)
+
+The price-drop notice lived in BookObserver::updating; the product edit, the
+one screen the admin uses to change a book's price, saves quietly, so it
+never sent it. Bundle/accessory edits and shipments (loud saves) did.
+
+- [x] BookAdminService::notifyPriceDrop($bookId, $old, $new): wishlist users'
+      in-app notice, after commit, guarded (as notifyBackInStock). Prices are
+      passed in and shown as number_format(.., 2) like the storefront.
+- [x] BookObserver::updated calls it on a price cut; updating() now only
+      clears caches. Product edit captures the old price and calls it.
+
+## Review (local)
+Throwaway feature test (deleted), one wishlist user:
+| case                          | deployed 79e9938 | fixed |
+|-------------------------------|------------------|-------|
+| product edit 50→40            | none             | 1     |
+| product edit 0→4 and 50→45    | restock only     | both  |
+| product edit 50→60, 60→60     | none             | none  |
+| bundle / accessory / model save cut | 1          | 1     |
+| rolled back, nobody wishlisted | none            | none  |
+No catch-up: there is no price history to find the missed cuts, and an old
+"price dropped" notice can be wrong by now.

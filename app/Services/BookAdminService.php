@@ -125,6 +125,42 @@ class BookAdminService
     }
 
     /**
+     * In-app notice to the users who wishlisted a book whose price just fell.
+     * Called by BookObserver::updated for model saves (bundle and accessory
+     * edits, received shipments) and by the product edit, whose quiet save
+     * the observer never sees: that edit, the one the admin uses to change a
+     * book's price, never sent it before. The prices are passed in because
+     * by the time this runs the model no longer knows the old one.
+     *
+     * After commit and guarded, for the same reasons as notifyBackInStock().
+     */
+    public function notifyPriceDrop(int $bookId, float $oldPrice, float $newPrice): void
+    {
+        DB::afterCommit(function () use ($bookId, $oldPrice, $newPrice) {
+            try {
+                $book = Book::find($bookId);
+                if (!$book) {
+                    return;
+                }
+                $userIds = DB::table('wishlists')->where('book_id', $bookId)->distinct()->pluck('user_id');
+
+                foreach ($userIds as $userId) {
+                    UserNotification::create([
+                        'user_id' => $userId,
+                        'type'    => 'price_drop',
+                        'title'   => 'انخفاض سعر كتاب',
+                        'body'    => 'انخفض سعر «' . $book->title . '» من ' . number_format($oldPrice, 2)
+                            . ' إلى ' . number_format($newPrice, 2) . ' د.م',
+                        'url'     => route('moredetail2.page', $book),
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                \Log::error("Price-drop notifications failed for book {$bookId}: " . $e->getMessage());
+            }
+        });
+    }
+
+    /**
      * E-mail + in-app notice to the users who asked to be told when the book
      * is back. Returns the ids of the users it covered.
      */
