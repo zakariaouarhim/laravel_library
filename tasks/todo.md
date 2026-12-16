@@ -867,3 +867,10 @@ Throwaway feature test (deleted), Mail faked, real routes/services:
 Wishlist "back in stock" notices (BookObserver::updating) have the same
 blind spots: order cancellations and the product/stock edits (saveQuietly)
 never send them.
+
+## Deploy (2026-12-16, commit e04fc5c)
+pull → config/route/view:cache → php8.2-fpm reload (no migration).
+- Catch-up: notifyStockSubscribers() on books 871 and 904 e-mailed subs 23,
+  25 and 22 and wrote in-app rows 88–90; both links answer 200.
+- 0 subscriptions now waiting on an in-stock book; 0 failed notifications and
+  0 production.ERROR since the deploy.
