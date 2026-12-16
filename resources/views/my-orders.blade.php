@@ -347,7 +347,7 @@
     @include('footer')
 
     <!-- Scripts -->
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>
     <script>
         // Rotate chevron icon on expand/collapse

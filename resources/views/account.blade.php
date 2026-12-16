@@ -708,7 +708,7 @@
     
     <!-- Scripts -->
     
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/account.js') }}" defer></script>
     
     <script>

@@ -135,7 +135,11 @@ return [
         'index-settings' => [
             \App\Models\Book::class => [
                 // Order = Meilisearch ranking priority.
-                'searchableAttributes' => ['title', 'author', 'author_aliases', 'description'],
+                'searchableAttributes' => ['title', 'author', 'author_aliases', 'publisher', 'description'],
+                // Meilisearch splits the Arabic article off ("القرآن" → ال + قرآن),
+                // and "ال" is in almost every document. Ignoring it stops a
+                // misspelled word from falling back to "every book with ال".
+                'stopWords' => ['ال'],
             ],
         ],
     ],

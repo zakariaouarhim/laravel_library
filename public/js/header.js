@@ -124,11 +124,28 @@ function saveRecentSearch(query) {
     localStorage.setItem('recentSearches', JSON.stringify(recents));
 }
 
-// Highlight matching text
+// Everything below builds HTML strings, so every value from the server, the
+// search box or localStorage goes through this first. A title with a quote
+// in it used to break the <img alt="...">.
+function escapeHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Highlight matching text. Splits on the raw text and escapes each piece, so
+// a highlight can never land inside an escape sequence like &amp;.
 function highlightMatch(text, query) {
-    if (!text || !query) return text || '';
+    text = text == null ? '' : String(text);
+    if (!query) return escapeHtml(text);
     var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return text.replace(new RegExp('(' + escaped + ')', 'gi'), '<mark>$1</mark>');
+    // With a capturing group, split() puts the matches at the odd indexes.
+    return text.split(new RegExp('(' + escaped + ')', 'gi')).map(function(part, i) {
+        return i % 2 ? '<mark>' + escapeHtml(part) + '</mark>' : escapeHtml(part);
+    }).join('');
 }
 
 // Show recent searches on focus (when input is empty or short)
@@ -146,7 +163,7 @@ function showRecentSearches(containerId) {
     html += '<div class="search-section-header"><i class="fas fa-history"></i> عمليات البحث الأخيرة</div>';
     recents.forEach(function(term) {
         html += '<a href="/search-results?query=' + encodeURIComponent(term) + '" class="search-recent-item">';
-        html += '<i class="fas fa-history"></i> <span>' + term + '</span>';
+        html += '<i class="fas fa-history"></i> <span>' + escapeHtml(term) + '</span>';
         html += '</a>';
     });
     html += '</div>';
@@ -164,7 +181,8 @@ function searchBooksAutocomplete(query, containerId) {
 
     query = query.trim();
 
-    // Clear previous timer (debounce 300ms)
+    // Clear previous timer (debounce 200ms: the server answers in ~40ms, so
+    // most of the wait is this timer)
     if (_searchTimers[containerId]) {
         clearTimeout(_searchTimers[containerId]);
     }
@@ -214,7 +232,7 @@ function searchBooksAutocomplete(query, containerId) {
                 if (err && err.name === 'AbortError') return; // superseded by a newer query
                 resultsContainer.style.display = 'none';
             });
-    }, 300);
+    }, 200);
 }
 
 function renderAutocompleteResults(books, query, resultsContainer) {
@@ -222,13 +240,16 @@ function renderAutocompleteResults(books, query, resultsContainer) {
         var html = '<div class="search-results-list">';
 
         books.forEach(function(book) {
-            var imageUrl = book.image ? book.image : '/default-book.png';
+            // `image` is the small thumbnail; `url` is the slug page, so a
+            // click skips the /moredetail-v2/{id} redirect (kept as fallback).
+            var imageUrl = '/' + (book.image || 'images/book-placeholder.png');
+            var href = book.url || ('/moredetail-v2/' + book.id);
             var title = highlightMatch(book.title, query);
             var author = highlightMatch(book.author_name || '', query);
             var publisher = book.publishing_house_name ? highlightMatch(book.publishing_house_name, query) : '';
 
-            html += '<a href="/moredetail-v2/' + book.id + '" class="search-result-item">';
-            html += '<img src="/' + imageUrl + '" alt="' + (book.title || '') + '">';
+            html += '<a href="' + escapeHtml(href) + '" class="search-result-item">';
+            html += '<img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(book.title || '') + '" loading="lazy">';
             html += '<div class="search-result-info">';
             html += '<div class="search-result-title">' + title + '</div>';
             if (author) {
@@ -238,7 +259,7 @@ function renderAutocompleteResults(books, query, resultsContainer) {
                 html += '<div class="search-result-publisher"><i class="fas fa-building"></i> ' + publisher + '</div>';
             }
             if (book.price) {
-                html += '<div class="search-result-price">' + book.price + ' د.م</div>';
+                html += '<div class="search-result-price">' + escapeHtml(book.price) + ' د.م</div>';
             }
             html += '</div></a>';
         });
@@ -251,7 +272,7 @@ function renderAutocompleteResults(books, query, resultsContainer) {
         resultsContainer.style.display = 'block';
     } else {
         resultsContainer.innerHTML = '<div class="search-no-results">' +
-            '<i class="fas fa-search"></i> لم يتم العثور على نتائج لـ "' + query + '"' +
+            '<i class="fas fa-search"></i> لم يتم العثور على نتائج لـ "' + escapeHtml(query) + '"' +
             '</div>';
         resultsContainer.style.display = 'block';
     }

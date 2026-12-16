@@ -689,7 +689,7 @@
 
 @push('scripts')
     <script src="{{ asset('js/moredetail.js') }}" defer></script>
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/carousel.js') }}" defer></script>
     <script src="{{ asset('js/card.js') }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>

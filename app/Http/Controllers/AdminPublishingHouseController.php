@@ -101,6 +101,10 @@ class AdminPublishingHouseController extends Controller
 
         $publisher->update($validated);
 
+        if ($publisher->wasChanged('name')) {
+            $this->reindexBooksOf($publisher->id);
+        }
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -182,6 +186,7 @@ class AdminPublishingHouseController extends Controller
         });
 
         $this->bustPublisherCaches();
+        $this->reindexBooksOf($root->id);
 
         return response()->json([
             'success' => true,
@@ -232,6 +237,7 @@ class AdminPublishingHouseController extends Controller
         });
 
         $this->bustPublisherCaches();
+        $this->reindexBooksOf($alias->id);
 
         return response()->json([
             'success'  => true,
@@ -239,6 +245,19 @@ class AdminPublishingHouseController extends Controller
             'message'  => "تم فك ربط «{$alias->name}»"
                 . ($restored > 0 ? " وإرجاع {$restored} كتاب" : ''),
         ]);
+    }
+
+    /**
+     * The search index carries each book's publisher name, and the writes
+     * above (a rename, or query-builder moves) don't go through Scout.
+     */
+    private function reindexBooksOf(int $publisherId): void
+    {
+        try {
+            Book::where('publishing_house_id', $publisherId)->searchable();
+        } catch (\Throwable $e) {
+            \Log::warning("Publisher {$publisherId} changed, but search reindex failed: " . $e->getMessage());
+        }
     }
 
     /**

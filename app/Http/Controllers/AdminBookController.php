@@ -672,6 +672,17 @@ class AdminBookController extends Controller
                 $product->syncCategories($validated['categories'], $primaryId);
             }
 
+            // saveQuietly() above also skips Scout, so the search index has to
+            // be told explicitly. Before this, an edit only reached search when
+            // the request carried categories (syncCategories() saves loudly),
+            // which is how "مئة وتسعة 109" stayed unfindable by "109".
+            // After the author/category syncs so the document is complete.
+            try {
+                $product->searchable();
+            } catch (\Throwable $e) {
+                \Log::warning("Product {$product->id} saved, but search reindex failed: " . $e->getMessage());
+            }
+
             // Notify stock subscribers if restocked
             if ($wasOutOfStock && $product->quantity > 0) {
                 $this->adminService->notifyStockSubscribers($product);

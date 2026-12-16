@@ -1,6 +1,7 @@
 {{-- Reusable book filter sidebar --}}
 {{-- Required: $filterAction (form action URL) --}}
-{{-- Optional: $publishingHouses (collection, shows publishers filter when set) --}}
+{{-- Optional: $publishingHouses (collection, shows publishers filter when set;
+     a `books_count` on each one is shown next to its name) --}}
 {{-- Optional: $hiddenFields (array of name=>value pairs to preserve in form) --}}
 
 <div class="sidebar-card">
@@ -38,6 +39,9 @@
                                     {{ in_array($publishingHouse->id, request()->get('publishers', [])) ? 'checked' : '' }}>
                                 <label class="custom-checkbox-label" for="publisher{{ $publishingHouse->id }}">
                                     {{ $publishingHouse->name }}
+                                    @isset($publishingHouse->books_count)
+                                        <span class="facet-count">{{ $publishingHouse->books_count }}</span>
+                                    @endisset
                                 </label>
                             </div>
                         @endforeach

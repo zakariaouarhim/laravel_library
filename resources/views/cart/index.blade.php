@@ -206,7 +206,7 @@
             cartPage: "{{ route('cart.page') }}"
         };
     </script>
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>
     <script src="{{ asset('js/csrf.js') }}" defer></script>
     <script src="{{ asset('js/cart.js') }}" defer></script>

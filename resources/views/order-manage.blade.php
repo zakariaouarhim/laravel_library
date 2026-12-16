@@ -263,6 +263,6 @@
     @include('footer')
 
     
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
 </body>
 </html>

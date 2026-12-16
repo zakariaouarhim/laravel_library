@@ -162,9 +162,14 @@ class Book extends Model
 
         return [
             'id' => $this->id,
-            'title' => $this->title,
+            // Digits folded to ASCII, the same fold the query gets, so "109"
+            // and "١٠٩" find each other whichever one the title was typed with.
+            'title' => \App\Services\BookSearchService::asciiDigits((string) $this->title),
             'author' => $this->getAuthorNameAttribute(),
             'author_aliases' => $aliasNames,
+            // Lets customers search by publisher ("عصير الكتب"). Renames and
+            // merges reindex the affected books: see AdminPublishingHouseController.
+            'publisher' => $this->publishingHouse?->name,
             'description' => $this->description,
         ];
     }
@@ -172,6 +177,7 @@ class Book extends Model
     public function makeSearchableUsing(EloquentCollection $models): EloquentCollection
     {
         return $models->load([
+            'publishingHouse:id,name',
             'primaryAuthor.nameVariants',
             'primaryAuthor.aliases.nameVariants',
             'primaryAuthor.canonical.nameVariants',

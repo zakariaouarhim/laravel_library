@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="{{ asset('css/headerstyle.css') }}">
     <link rel="stylesheet" href="{{ asset('css/by-category.css') }}?v={{ filemtime(public_path('css/by-category.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/listview.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/searchresult.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/searchresult.css') }}?v={{ filemtime(public_path('css/searchresult.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/book-card.css') }}">
     <link rel="stylesheet" href="{{ asset('css/footer.css') }}">
     <!-- Font Awesome -->
@@ -94,6 +94,9 @@
                                             <span class="{{ $isParentActive ? 'fw-bold text-primary' : '' }}">
                                                 {{ $category->name }}
                                             </span>
+                                            @isset($categoryCounts[$category->id])
+                                                <span class="facet-count">{{ $categoryCounts[$category->id] }}</span>
+                                            @endisset
                                         </a>
                                         @if($hasChildren)
                                             <button type="button" class="category-toggle {{ $isExpanded ? '' : 'collapsed' }}"
@@ -117,6 +120,9 @@
                                                         <span class="{{ request('category') == $child->id ? 'fw-bold text-primary' : '' }}">
                                                             {{ $child->name }}
                                                         </span>
+                                                        @isset($categoryCounts[$child->id])
+                                                            <span class="facet-count">{{ $categoryCounts[$child->id] }}</span>
+                                                        @endisset
                                                     </a>
                                                 </div>
                                             @endforeach
@@ -278,7 +284,7 @@
     @include('footer')
 
     <!-- Scripts -->
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/Index-searchbar.js') }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>
     <script src="{{ asset('js/csrf.js') }}" defer></script>

@@ -442,13 +442,25 @@ class BookController extends Controller
         $categoryId = $request->input('category');
         $sort       = $request->input('sort');
 
-        $categories = Cache::remember('search_sidebar_categories', 3600,
-            fn() => Category::whereNull('parent_id')->with('children')->get());
-        $publishingHouses = Cache::remember('active_publishers', 3600, fn() => PublishingHouse::active()->get());
+        // 1. Ask Meilisearch once. The ids feed both the listing and the
+        // sidebar counts. null = no query, browse everything.
+        $matchedIds = BookSearchService::normalizeQuery($query) !== ''
+            ? $this->searchService->matchingIds($query)
+            : null;
 
-        // 1. Build search query (no execution yet). With no explicit sort,
-        // keep Meilisearch's relevance ranking instead of created_at.
-        $builder = $this->searchService->searchQuery($query, orderByRelevance: $sort === null);
+        // Sidebar: only the categories and publishers that have results, with
+        // counts. Listing all of them made every results page ~650 KB of HTML.
+        $facets = $this->searchService->facets($matchedIds);
+        $categories = $this->searchService->trimCategoryTree(
+            Cache::remember('search_sidebar_categories', 3600,
+                fn() => Category::whereNull('parent_id')->with('children')->get()),
+            $facets['categories']
+        );
+        $categoryCounts   = $facets['categories'];
+        $publishingHouses = $facets['publishers'];
+
+        // With no explicit sort, keep Meilisearch's relevance ranking.
+        $builder = $this->searchService->booksQuery($matchedIds, orderByRelevance: $sort === null);
         $builder->with(['primaryAuthor', 'publishingHouse', 'categories', 'category', 'bundles:id,title,price,image'])
             ->withCount('reviews')
             ->withAvg('reviews as reviews_avg_rating', 'rating');
@@ -516,6 +528,7 @@ class BookController extends Controller
             'relatedBooks'       => $relatedBooks,
             'count_relatedBooks' => $totalCount,
             'categories'         => $categories,
+            'categoryCounts'     => $categoryCounts,
             'relatedCategories'  => $relatedCategories,
             'publishingHouses'   => $publishingHouses,
             'primaryParentId'    => $primaryParentId,
@@ -526,7 +539,11 @@ class BookController extends Controller
     {
         $builder->where('product_type', 'standard');
         if ($request->input('category')) {
-            $builder->whereHas('categories', fn($q) => $q->where('categories.id', (int) $request->input('category')));
+            // A top-level category includes its subcategories, like the
+            // category page does; the sidebar counts are computed the same way.
+            $categoryId  = (int) $request->input('category');
+            $categoryIds = Category::where('parent_id', $categoryId)->pluck('id')->push($categoryId);
+            $builder->whereHas('categories', fn($q) => $q->whereIn('categories.id', $categoryIds));
         }
         if ($request->has('publishers')) {
             $builder->whereIn('publishing_house_id', $request->input('publishers'));
@@ -541,23 +558,6 @@ class BookController extends Controller
             $builder->where('price', '<=', (float) $request->input('price_max'));
         }
         return $builder;
-    }
-
-    public function searchBooksAjax(Request $request)
-    {
-        $request->validate(['query' => 'nullable|string|max:200']);
-
-        try {
-            $books = $this->searchService->search($request->input('query', ''), 5);
-
-            return response()->json([
-                'success' => true,
-                'books'   => $this->searchService->formatForDropdown($books),
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Error in searchBooks:', ['error' => $e->getMessage()]);
-            return response()->json(['success' => false, 'message' => 'An error occurred'], 500);
-        }
     }
 
     public function index()

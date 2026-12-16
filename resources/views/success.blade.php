@@ -141,7 +141,7 @@
     
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ asset('js/csrf.js') }}" defer></script>
-    <script src="{{ asset('js/header.js') }}" defer></script>
+    <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script>
         // Add some interactive elements
         document.addEventListener('DOMContentLoaded', function() {
