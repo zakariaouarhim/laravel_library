@@ -905,3 +905,10 @@ Throwaway feature test (deleted), subscriber + wishlist user per case:
 
 ## Flagged, not fixed
 The product edit's saveQuietly() also skips the wishlist price-drop notice.
+
+## Deploy (2026-12-16, commit 79e9938)
+pull → config/route/view:cache → php8.2-fpm reload (no migration).
+- Catch-up: in-app back_in_stock rows 91–97 for the 7 missed wishlist entries
+  (each re-checked first: still wishlisted, in stock, not yet notified).
+  All 6 links answer 200. Re-running the gap scan: missed=0.
+- 0 failed notifications and 0 production.ERROR since the deploy.
