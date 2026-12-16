@@ -705,10 +705,29 @@ file on each cover save, and `name="image"` would hijack the cover. Asserted in
   twice. Fixed with a `ready` latch plus a `readyState` branch, which also means
   the panel still boots if the script is ever evaluated after the event.
 
-Not deployed yet. Deploy needs `migrate --force` (the commit adds a migration)
-plus `config:cache route:cache view:cache`. Afterwards run
-`find public/images -type d ! -user www-data` — it must print nothing; this
-feature adds no directory, which is the point.
+**Deployed 2026-12-16** (commits c6b935e + 893d596). On the VPS: `git pull`,
+`migrate --force` (batch 77), then `config:cache` + `route:cache` + `view:cache`,
+all as www-data, plus a graceful `systemctl reload php8.2-fpm`. Verified there:
+* all 4 routes registered **under route:cache**, admin pages still 302 to login
+  and `/admin/product-images/1` is refused unauthenticated;
+* `SHOW COLUMNS` matches local exactly — `path varchar(191)` UNI,
+  `sort_order smallint unsigned`, both named indexes, FK to `books.id`;
+* `find public/images -type d ! -user www-data` prints **nothing**, and all three
+  destinations (`images/books`, `/thumbs`, `/large`) test writable as www-data —
+  this feature adds no directory, which was the point;
+* `js/admin-book-gallery.js` 200, `css/moredetail-V2.css` 200 carrying the
+  `v2-thumb` rules, cache-buster resolving to `?v=1797451390`;
+* home/accessories/product pages 200, `id="v2MainImage"` present and the strip
+  correctly **absent** (no gallery rows yet);
+* zero new `production.ERROR` lines. The only two today predate or are unrelated
+  to the deploy: a 17:36 "Update product error: Data too long for column 'url'"
+  (pre-existing, ~2.5h before the deploy, not diagnosed) and a 20:03 psysh
+  config-dir warning from running `artisan tinker` as www-data without `HOME`.
+
+**Still unverified on production:** an actual upload through the live admin
+panel — it is behind auth and this session had no browser. The full HTTP
+lifecycle was proven locally (102 assertions) and the JS with 136 checks, but the
+last mile on alfokara.com wants one manual add/reorder/delete.
 
 Deliberately out of scope: no `alt` editor in v1 (the column ships, storefront
 falls back to "<title> — صورة N"); no lightbox; `SchemaBuilder` still emits a
