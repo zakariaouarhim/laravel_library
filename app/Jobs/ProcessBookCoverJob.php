@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Book;
+use App\Services\BookCache;
 use App\Services\ImageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,7 +55,10 @@ class ProcessBookCoverJob implements ShouldQueue
         if ($path) {
             $book->image          = $path;
             $book->original_image = $this->sourceUrl;
-            $book->saveQuietly(); // skip BookObserver — image change isn't catalog-meaningful
+            // Quiet: no follower/stock notices for a cover. The homepage
+            // shows the cover, though, so its cache still has to go.
+            $book->saveQuietly();
+            BookCache::forget($book->id);
         }
     }
 

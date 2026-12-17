@@ -156,6 +156,10 @@ class OrderService
                 app(BookAdminService::class)->notifyBackInStock($bookId);
             }
         }
+
+        // The update above skips BookObserver's cache clearing as well, so
+        // the homepage would keep showing the old stock for up to 30 min.
+        BookCache::forget(...array_keys($needs));
     }
 
     /**

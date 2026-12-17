@@ -6,40 +6,33 @@ use App\Models\Book;
 use App\Models\Follow;
 use App\Models\UserNotification;
 use App\Services\BookAdminService;
-use Illuminate\Support\Facades\Cache;
+use App\Services\BookCache;
 
 class BookObserver
 {
     /**
-     * Handle the Book "created" event.
-     * Notify followers of the author/publisher about the new book.
+     * Handle the Book "created" event: drop the cached homepage and notify
+     * followers of the author/publisher about the new book.
      */
     public function created(Book $book): void
     {
-        $this->forgetHomepageCaches();
-        $this->forgetRelatedCaches($book);
+        BookCache::forget($book->id);
         $this->notifyFollowers($book);
     }
 
     /**
-     * Handle the Book "updating" event.
-     * (Customer notices are sent from updated(), once the row is written.)
-     */
-    public function updating(Book $book): void
-    {
-        $this->forgetHomepageCaches();
-        $this->forgetRelatedCaches($book);
-    }
-
-    /**
-     * Handle the Book "updated" event: tell the waiting customers when a save
-     * brings the book back into stock or lowers its price. In `updated`, not
-     * `updating`, so it only fires once the row is written; getOriginal()
-     * still holds the old values here. The product edit and the dashboard
-     * stock edit save quietly and call BookAdminService themselves.
+     * Handle the Book "updated" event: drop the cached homepage and related
+     * books, and tell the waiting customers when a save brings the book back
+     * into stock or lowers its price. In `updated`, not `updating`, so it
+     * only fires once the row is written; getOriginal() still holds the old
+     * values here. The writes that skip this observer (the product and stock
+     * edits, the cover job, checkout, order cancel/return) call BookCache and
+     * BookAdminService themselves.
      */
     public function updated(Book $book): void
     {
+        BookCache::forget($book->id);
+
         if ($book->wasChanged('quantity')
             && (int) $book->getOriginal('quantity') <= 0
             && (int) $book->quantity > 0
@@ -56,53 +49,7 @@ class BookObserver
 
     public function deleted(Book $book): void
     {
-        $this->forgetHomepageCaches();
-        $this->forgetRelatedCaches($book);
-    }
-
-    /**
-     * Bust the cached homepage carousels that can be affected by a book
-     * being created, updated, or deleted.
-     */
-    private function forgetHomepageCaches(): void
-    {
-        Cache::forget('latest_books');
-        Cache::forget('popular_books');
-        Cache::forget('english_books');
-        Cache::forget('french_books');
-        Cache::forget('accessories_home');
-        // A book's series_id / language change affects which series appear in
-        // the language carousels and their books_count ordering.
-        Cache::forget('arabic_series_home');
-        Cache::forget('english_series_home');
-        // Resolved homepage carousels (built-in + custom) — rebuild on any book change.
-        Cache::forget(\App\Services\HomeCarouselService::CACHE_KEY);
-    }
-
-    /**
-     * Bust the book:{id}:related_ids cache for this book and every peer book
-     * referenced in its cached related sets — so that newly-changed data
-     * propagates into peers that may have cached lists pointing at this book.
-     */
-    private function forgetRelatedCaches(Book $book): void
-    {
-        $ownKey = "book:{$book->id}:related_ids";
-        $cached = Cache::get($ownKey);
-
-        Cache::forget($ownKey);
-
-        if (is_array($cached)) {
-            $peerIds = array_unique(array_merge(
-                $cached['relatedBooks']    ?? [],
-                $cached['authorBooks']     ?? [],
-                $cached['publisherBooks']  ?? [],
-                $cached['alsoBoughtBooks'] ?? [],
-                $cached['seriesBooks']     ?? [],
-            ));
-            foreach ($peerIds as $peerId) {
-                Cache::forget("book:{$peerId}:related_ids");
-            }
-        }
+        BookCache::forget($book->id);
     }
 
     /**

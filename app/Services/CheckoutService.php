@@ -183,6 +183,11 @@ class CheckoutService
                 }
             }
 
+            // The decrements above skip BookObserver: without this a book
+            // that just sold out stays on the homepage for up to 30 min.
+            // Runs after the commit; dropped if the order rolls back.
+            BookCache::forget(...array_keys($cart), ...array_column($offerLines, 'id'));
+
             if ($couponCode) {
                 $coupon = Coupon::where('code', $couponCode)
                     ->lockForUpdate()

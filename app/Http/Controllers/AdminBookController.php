@@ -12,6 +12,7 @@ use App\Models\Follow;
 use App\Models\Series;
 use App\Models\UserNotification;
 use App\Services\BookAdminService;
+use App\Services\BookCache;
 use App\Services\BookEnrichmentService;
 use App\Services\BookExportService;
 use App\Services\BookSearchService;
@@ -684,6 +685,10 @@ class AdminBookController extends Controller
                 \Log::warning("Product {$product->id} saved, but search reindex failed: " . $e->getMessage());
             }
 
+            // The quiet save skips BookObserver's cache clearing too, so the
+            // homepage would keep the old title/price/cover/stock for 30 min.
+            BookCache::forget($product->id);
+
             // Back in stock: tell the subscribers and the wishlist users
             if ($wasOutOfStock && $product->quantity > 0) {
                 $this->adminService->notifyBackInStock($product->id);
@@ -777,6 +782,7 @@ class AdminBookController extends Controller
 
         $product->quantity = $validated['quantity'];
         $product->saveQuietly();
+        BookCache::forget($product->id);
 
         // Notify waiting customers if the book just came back into stock.
         if ($wasOutOfStock && $product->quantity > 0) {

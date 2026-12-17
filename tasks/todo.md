@@ -973,3 +973,39 @@ pull → config/route/view:cache; then installed /etc/cron.d/library-fokara
 - To confirm the first real runs: after 04:00 UTC on 2026-12-18,
   storage/logs/scheduler.log should have a "Decay applied to N rows." line
   and a prune line.
+
+# Homepage kept old book data after admin edits and sales (2026-12-17)
+
+The homepage carousels are one cached blob (`home_carousels_resolved`, 30 min).
+Only BookObserver cleared it, so every write that skips the observer left the
+homepage showing the old title, price, cover or stock for up to 30 minutes:
+the product edit and the dashboard stock edit (saveQuietly), the cover job
+(saveQuietly), checkout (query-builder decrement) and order cancel/fail/return
+(query-builder update). SeriesObserver only cleared two per-strip keys that
+nothing has read since the blob replaced them, so series edits never reached
+the homepage. The observer also cleared in `updating`, before the row was
+written and before any transaction committed.
+
+- [x] BookCache::forget(...$bookIds): drops the homepage blob and each book's
+      (and its peers') related ids, after the transaction commits, guarded.
+      Moved out of BookObserver's private methods (dead legacy keys dropped).
+- [x] BookObserver: created/updated/deleted call it (`updated`, not `updating`).
+- [x] Called by the product and stock edits, ProcessBookCoverJob, checkout
+      (after the decrements) and OrderService::adjustStock.
+- [x] SeriesObserver clears HomeCarouselService::CACHE_KEY.
+
+## Review (local)
+Throwaway feature test (deleted), array cache primed before each write:
+| write                          | deployed 57ecdcd        | fixed   |
+|--------------------------------|-------------------------|---------|
+| product edit, stock edit       | kept                    | dropped |
+| cover job                      | kept                    | dropped |
+| checkout, order cancelled      | kept                    | dropped |
+| series edit                    | kept                    | dropped |
+| loud save                      | dropped                 | dropped |
+| loud save in a rolled-back tx  | dropped mid-transaction | kept    |
+End to end: rendered `/`, renamed a book shown there through the admin
+endpoint, rendered `/` again: deployed code still shows the old title, fixed
+code shows the new one. Dev rows restored, suite green.
+Not covered (bounded by the 30-min expiry): author/publisher renames and
+merges, category edits, new reviews.

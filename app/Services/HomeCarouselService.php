@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * admin rows) into renderable payloads. Built-in resolution logic lives here, keyed
  * by HomeCarousel::SYSTEM. Non-personalized payloads are cached as one blob and
  * invalidated by admin edits (AdminHomeCarouselController::forgetCache), book changes
- * (BookObserver) and imports.
+ * (BookCache, from BookObserver and the quiet writes) and series edits (SeriesObserver).
  */
 class HomeCarouselService
 {
