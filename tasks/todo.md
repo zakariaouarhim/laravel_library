@@ -1152,3 +1152,17 @@ nginx only (not in git; recorded in CLAUDE.md "Server config on the VPS").
   bare IP unchanged. www certificate still valid.
 - certbot renew --dry-run (nginx authenticator, staging): "all simulated
   renewals succeeded" for alfokara.com + www; nginx valid and active after.
+
+# HTTP/2 (2026-12-17)
+From the SEO audit: the site was served over HTTP/1.1 only (`listen 443 ssl`).
+nginx only (not in git; noted in CLAUDE.md).
+- [x] Backup: /root/nginx-backups/library_fokara.20261217T214401Z
+- [x] Both 443 blocks: `listen 443 ssl http2;` (nginx 1.24 syntax). nginx -t
+      OK, reloaded.
+
+## Review
+- From outside (this PC, ALPN): alfokara.com and www.alfokara.com → h2, TLS 1.3.
+- Server curl --http2: /, /categories, robots.txt, sitemap.xml, homepage CSS
+  and a cover image → HTTP/2 200; www → HTTP/2 301 to the apex.
+- HTTP/1.1-only clients still get 200. No nginx errors after the reload
+  besides one 404 from a mistyped test URL.

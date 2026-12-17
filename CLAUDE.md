@@ -118,7 +118,9 @@ from GitHub; it is never edited directly.
   2026-12-17 a separate `server { listen 443 ssl; server_name www.alfokara.com; }`
   block returns `301 https://alfokara.com$request_uri`, and the port-80 block
   sends www straight there. Never put www back in the main block's
-  `server_name` (it served a full duplicate of the site). Run `nginx -t`
+  `server_name` (it served a full duplicate of the site). Both 443 blocks
+  use `listen 443 ssl http2;` (HTTP/2 since 2026-12-17; nginx 1.24 takes it
+  on the listen line, `http2 on;` needs 1.25.1+). Run `nginx -t`
   before `systemctl reload nginx`. The certificate covers both names; certbot
   (nginx authenticator) renews it, checked with `certbot renew --dry-run`.
 * Scheduler: `/etc/cron.d/library-fokara` (root-owned, mode 644) holds
