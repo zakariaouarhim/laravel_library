@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\PublishingHouse;
 use App\Models\Series;
 use App\Models\ContactMessage;
+use App\Models\SystemSetting;
 use App\Mail\ContactAutoReply;
 use App\Services\Seo\MetaBuilder;
 use Illuminate\Support\Facades\Cache;
@@ -97,7 +98,10 @@ class PageController extends Controller
             route('privacy.page')
         );
 
-        return view('privacy', compact('seo'));
+        // Admin settings "store email"; the page offers only the contact form while it is empty.
+        $storeEmail = SystemSetting::getSetting('store_email', '');
+
+        return view('privacy', compact('seo', 'storeEmail'));
     }
 
     public function terms()

@@ -62,6 +62,9 @@ class AppServiceProvider extends ServiceProvider
                $wishlistCount = count(session('wishlist'));
            }
            $view->with('wishlistCount', $wishlistCount);
+
+           // Admin settings "store email"; the header shows no email while it is empty.
+           $view->with('storeEmail', SystemSetting::getSetting('store_email', ''));
        });
 
        View::composer('Dashbord_Admin.Sidebar', AdminSidebarComposer::class);

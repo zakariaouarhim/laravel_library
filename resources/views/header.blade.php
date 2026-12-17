@@ -6,7 +6,9 @@
         <div class="top-bar-right d-flex align-items-center gap-3">
             <a href="tel:+212691218840" dir="ltr"><i class="fas fa-phone-alt"></i> +212 69 121 8840</a>
             <a href="https://wa.me/212691218840" target="_blank" rel="noopener" dir="ltr" style="color:#25D366;"><i class="fab fa-whatsapp"></i> واتساب</a>
-            <span dir="ltr"><i class="fas fa-envelope"></i> info@maktaba-fukara.com</span>
+            @if($storeEmail)
+            <a href="mailto:{{ $storeEmail }}" dir="ltr"><i class="fas fa-envelope"></i> {{ $storeEmail }}</a>
+            @endif
         </div>
         <div class="top-bar-left d-flex align-items-center gap-3">
             @if(session('is_logged_in'))
@@ -289,7 +291,9 @@
     <div class="mobile-menu-contact">
         <a href="tel:+212691218840" dir="ltr"><i class="fas fa-phone-alt"></i> +212 69 121 8840</a>
         <a href="https://wa.me/212691218840" target="_blank" rel="noopener" dir="ltr"><i class="fab fa-whatsapp"></i> واتساب</a>
-        <a href="mailto:info@maktaba-fukara.com"><i class="fas fa-envelope"></i> info@maktaba-fukara.com</a>
+        @if($storeEmail)
+        <a href="mailto:{{ $storeEmail }}" dir="ltr"><i class="fas fa-envelope"></i> {{ $storeEmail }}</a>
+        @endif
     </div>
 </div>
 

@@ -1166,3 +1166,28 @@ nginx only (not in git; noted in CLAUDE.md).
   and a cover image → HTTP/2 200; www → HTTP/2 301 to the apex.
 - HTTP/1.1-only clients still get 200. No nginx errors after the reload
   besides one 404 from a mistyped test URL.
+
+# SEO quick fixes: language code, share image, header email (2026-12-17)
+From the SEO audit.
+- [x] Book schema `inLanguage` was the internal word ("arabic"); now the ISO
+      code via the existing APIService::isoLanguageCode() (ar / en / fr).
+- [x] og:image / twitter:image on pages without their own image was
+      logo.svg (SVG: Facebook, WhatsApp and X show nothing). New 1200x630
+      share card public/images/og-default.jpg (65 KB; gradient, white logo,
+      "كتب بأسعار مناسبة للجميع", alfokara.com), set as seo.default_image;
+      the old meta-tags partial (search page) now uses the same config.
+- [x] Organization schema logo (and BookStore image) was the same white
+      logo.svg, invisible on white: now public/images/logo-512.png (white
+      logo on the header gradient).
+- [x] Header (top bar + mobile menu) and privacy page showed
+      info@maktaba-fukara.com (domain does not exist). Owner's choice: hide
+      it for now. They now show the admin setting `store_email` only when it
+      is filled (empty on production), like the footer already did.
+
+## Review (local)
+Throwaway feature test, GET only (deleted), 2 tests / 30 assertions:
+store_email empty → no fake address and no mailto on / and /privacy
+(privacy offers the contact form); store_email set (array cache) → mailto
+in both header spots and on privacy; og/twitter image = og-default.jpg on
+/, /about, search; Organization logo = logo-512.png; no logo.svg left in
+meta tags or JSON-LD; inLanguage ar / en / fr on books 1 / 12 / 33.

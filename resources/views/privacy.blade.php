@@ -212,9 +212,11 @@
                     <div>
                         <strong style="color:#1a2f4e;">للاستفسار أو ممارسة حقوقك</strong>
                         <p style="margin:.4rem 0 0;color:#555;font-size:.95rem;">
-                            راسلنا على
-                            <a href="mailto:info@maktaba-fukara.com">info@maktaba-fukara.com</a>
-                            أو عبر <a href="{{ route('contact.page') }}">نموذج التواصل</a>.
+                            راسلنا
+                            @if($storeEmail)
+                            على <a href="mailto:{{ $storeEmail }}" dir="ltr">{{ $storeEmail }}</a> أو
+                            @endif
+                            عبر <a href="{{ route('contact.page') }}">نموذج التواصل</a>.
                             سنرد خلال 72 ساعة عمل.
                         </p>
                     </div>

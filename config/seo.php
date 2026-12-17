@@ -4,7 +4,10 @@ return [
     'site_name'           => env('SEO_SITE_NAME', 'مكتبة الفقراء'),
     'default_title'       => env('SEO_DEFAULT_TITLE', 'مكتبة الفقراء - كتب بأسعار مناسبة للجميع'),
     'default_description' => env('SEO_DEFAULT_DESCRIPTION', 'مكتبة الفقراء - متجر إلكتروني لبيع الكتب بأسعار مناسبة. اكتشف تشكيلة واسعة من الكتب العربية والمترجمة في مختلف المجالات.'),
-    'default_image'       => env('SEO_DEFAULT_IMAGE', 'images/logo.svg'),
+    // Share card for pages without their own image (1200x630 JPEG: Facebook,
+    // WhatsApp and X do not show SVG). nginx caches images for a year, so give
+    // a new version a new file name rather than overwriting this one.
+    'default_image'       => env('SEO_DEFAULT_IMAGE', 'images/og-default.jpg'),
     'locale'              => 'ar_AR',
     'twitter_card'        => 'summary_large_image',
     'twitter_handle'      => env('SEO_TWITTER_HANDLE'),
@@ -21,7 +24,8 @@ return [
     // sameAs links help Google connect the brand to its social profiles for Knowledge Panel eligibility.
     'organization' => [
         'name'   => env('SEO_ORG_NAME', 'مكتبة الفقراء'),
-        'logo'   => env('SEO_ORG_LOGO', 'images/logo.svg'),
+        // Square PNG: logo.svg is white on transparent, invisible on Google's white background.
+        'logo'   => env('SEO_ORG_LOGO', 'images/logo-512.png'),
         'social' => array_values(array_filter([
             'https://www.facebook.com/maktabatalfokara',
             'https://www.instagram.com/maktabat_lfokara',

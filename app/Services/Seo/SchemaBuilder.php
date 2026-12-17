@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\PublishingHouse;
 use App\Models\Series;
+use App\Services\APIService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -62,7 +63,8 @@ class SchemaBuilder
             'image'    => $book->image ? asset($book->image) : asset(config('seo.default_image')),
             'description' => $book->description ?: null,
             'isbn'        => $book->isbn ?: null,
-            'inLanguage'  => $book->language ?: null,
+            // schema.org wants a language code ("ar"), not our internal "arabic".
+            'inLanguage'  => APIService::isoLanguageCode($book->language),
             'numberOfPages' => $book->page_num ? (int) $book->page_num : null,
             'author'    => $authorName ? ['@type' => 'Person', 'name' => $authorName] : null,
             'publisher' => $publisherName ? ['@type' => 'Organization', 'name' => $publisherName] : null,
