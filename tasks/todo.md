@@ -1191,3 +1191,14 @@ store_email empty → no fake address and no mailto on / and /privacy
 in both header spots and on privacy; og/twitter image = og-default.jpg on
 /, /about, search; Organization logo = logo-512.png; no logo.svg left in
 meta tags or JSON-LD; inLanguage ar / en / fr on books 1 / 12 / 33.
+
+## Deploy (2026-12-17, commit a9e467f)
+- VPS: git pull, config:cache, route:cache, view:cache as www-data;
+  php8.2-fpm reloaded. No migration.
+- Live: /, /about, /categories, /privacy, search → og:image and
+  twitter:image = https://alfokara.com/images/og-default.jpg; no
+  maktaba-fukara and no mailto anywhere; privacy reads "راسلنا عبر نموذج
+  التواصل". Organization logo + BookStore image = logo-512.png. Both images
+  200 (image/jpeg 64,634 B; image/png 122,681 B).
+- Book pages: inLanguage "ar" and "en" seen across 60 sitemap books, no
+  "arabic" left. 0 production.ERROR since the deploy.
