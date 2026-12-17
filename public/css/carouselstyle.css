@@ -35,7 +35,7 @@
     overflow: visible !important;
 }
 
-.related-books h3 {
+.related-books h2 {
     color: var(--c-text-dark);
     font-weight: 700;
     font-size: 28px;
@@ -46,23 +46,23 @@
 /* A carousel title links to the full listing behind it (see
    HomeCarouselService::linkOf). It must read as the same heading it was before,
    so colour and decoration are inherited rather than restyled - font-size and
-   weight come from the h3/h2 automatically, including every breakpoint override
+   weight come from the h2 automatically, including every breakpoint override
    further down this file. The categories strip's h2 lives in homepage.css. */
-.related-books h3 a,
+.related-books h2 a,
 .category-section2 h2 a {
     color: inherit;
     text-decoration: none;
 }
 
-.related-books h3 a:hover,
-.related-books h3 a:focus-visible,
+.related-books h2 a:hover,
+.related-books h2 a:focus-visible,
 .category-section2 h2 a:hover,
 .category-section2 h2 a:focus-visible {
     color: var(--color-secondary);
     text-decoration: underline;
 }
 
-.related-books h3::after {
+.related-books h2::after {
     content: '';
     position: absolute;
     bottom: 0;
@@ -323,7 +323,7 @@
         border-radius: var(--radius-md);
     }
 
-    .related-books h3 {
+    .related-books h2 {
         font-size: 22px;
     }
 
@@ -378,12 +378,12 @@
         padding: 15px;
     }
 
-    .related-books h3 {
+    .related-books h2 {
         font-size: 20px;
         margin-bottom: 8px;
     }
 
-    .related-books h3::after {
+    .related-books h2::after {
         width: 40px;
         height: 3px;
     }
@@ -473,7 +473,7 @@
         padding: 12px;
     }
 
-    .related-books h3 {
+    .related-books h2 {
         font-size: 18px;
     }
 

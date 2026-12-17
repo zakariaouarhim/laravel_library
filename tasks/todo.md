@@ -1213,3 +1213,25 @@ and the sitewide menu sent no links to the category pages themselves.
 ## Review (local)
 Throwaway GET test (deleted): homepage has no "?category=" left; all 14
 menu links return 200 and equal their page's canonical URL.
+
+# Heading outline: book pages and homepage (2026-12-17)
+From the SEO audit (action plan row 10): book pages had no H2 (description
+and details under no heading, outline jumped H1 → H3 "كتب ذات صلة"); the
+homepage H1 "ابحث عن كتابك المفضل" named neither the store nor its topic.
+- [x] Book page: H2 "نبذة عن الكتاب" (only when there is a description)
+      and H2 "تفاصيل الكتاب" at the top of those tabs (.v2-pane-title).
+- [x] Carousel titles (book-carousel, series-carousel) h3 → h2, CSS
+      selectors moved with them (every size was explicit: same look).
+- [x] Homepage H1 keeps the big "ابحث عن كتابك المفضل" and adds a second
+      line: "في مكتبة الفقراء: كتب عربية ومترجمة بأسعار مناسبة، مع التوصيل
+      داخل المغرب" (flat-rate, Morocco-only shipping). homepage.css now has
+      ?v=filemtime (it had none: a 30-day nginx cache).
+- [x] While there: the book page showed the language as the raw "arabic"
+      (stats card + details); now Book::LANGUAGE_LABELS (العربية).
+## Review (local)
+- Book page outline: H1 title > H2 نبذة / تفاصيل > H2 كتب ذات صلة, عملاء
+  آخرون اشتروا أيضاً. Book with no description: no empty نبذة heading.
+- Homepage: 1 H1 with the full sentence, 10 H2, no h3. Screenshots at
+  1366 px and 390 px (real viewport via a same-origin iframe; headless
+  Chrome clips narrower windows, the live site clipped the same way):
+  tagline on one line on desktop, two on phones, carousels unchanged.

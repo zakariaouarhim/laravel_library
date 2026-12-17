@@ -3,14 +3,14 @@
 @if($series && $series->count() > 0)
 <div class="related-books series-carousel" data-carousel>
     {{-- The <a> wraps only the text: the decorative gradient bar is an ::after
-         on the h3 itself, so wrapping the heading would move it. --}}
-    <h3>
+         on the h2 itself, so wrapping the heading would move it. --}}
+    <h2>
         @if($link)
             <a href="{{ $link }}">{{ $title }}</a>
         @else
             {{ $title }}
         @endif
-    </h3>
+    </h2>
 
     <div class="carousel-container">
         <div class="carousel-wrapper" data-carousel-wrapper>

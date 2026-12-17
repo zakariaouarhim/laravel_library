@@ -734,6 +734,15 @@
     display: block;
 }
 
+/* H2 at the top of the description and details tabs (page outline:
+   H1 title > H2 sections > carousels, also H2). */
+.v2-pane-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+    margin: 0 0 0.75rem;
+}
+
 /* Description */
 .v2-description {
     font-size: 1rem;

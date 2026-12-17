@@ -327,7 +327,7 @@
                             <i class="fas fa-globe-africa"></i>
                             <div>
                                 <span class="v2-stat-label">اللغة</span>
-                                <span class="v2-stat-value">{{ $book->language }}</span>
+                                <span class="v2-stat-value">{{ \App\Models\Book::LANGUAGE_LABELS[$book->language] ?? $book->language }}</span>
                             </div>
                         </div>
                         <div class="v2-stat">
@@ -385,17 +385,21 @@
 
                     <!-- Description -->
                     <div class="v2-tab-pane active" id="v2-desc">
+                        @if($book->description)
+                        <h2 class="v2-pane-title">نبذة عن الكتاب</h2>
                         <p class="v2-description">{{ $book->description }}</p>
+                        @endif
                     </div>
 
                     <!-- Details -->
                     <div class="v2-tab-pane" id="v2-details">
+                        <h2 class="v2-pane-title">تفاصيل الكتاب</h2>
                         <div class="v2-details-grid">
                             @if($book->isbn)
                             <div class="v2-detail-row"><span>ISBN</span><span>{{ $book->isbn }}</span></div>
                             @endif
                             <div class="v2-detail-row"><span>تاريخ الإضافة</span><span>{{ $book->created_at->format('d / m / Y') }}</span></div>
-                            <div class="v2-detail-row"><span>اللغة</span><span>{{ $book->language }}</span></div>
+                            <div class="v2-detail-row"><span>اللغة</span><span>{{ \App\Models\Book::LANGUAGE_LABELS[$book->language] ?? $book->language }}</span></div>
                             <div class="v2-detail-row"><span>عدد الصفحات</span><span>{{ $book->page_num }}</span></div>
                             @if($book->publishingHouse)
                             <div class="v2-detail-row"><span>دار النشر</span><a href="{{ route('publisher.show', $book->publishingHouse) }}" class="v2-stat-link">{{ $book->publishingHouse->name }}</a></div>
