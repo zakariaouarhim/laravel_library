@@ -1118,3 +1118,15 @@ categories, no temp category, 0 non-active books), 2 tests / 59 assertions:
 - /, /about, /categories ("N قسم" = visible count), search no-results page
   render; sitemap category URLs = visible count; merged author alias absent.
 Full phpunit run not done (blocked: it runs against the dev DB).
+
+## Deploy (2026-12-17, commit 86cfb36)
+- VPS: git pull, then as www-data config:cache, route:cache, view:cache,
+  queue:restart; php8.2-fpm reloaded. No migration.
+- Sitemap: 167 categories, 561 authors, 346 publishers (as expected),
+  1,356 books, 73 series.
+- Hidden parent /تصنيف/الفنون (id 59) and hidden child /تصنيف/poetry (id 16):
+  404. Visible /تصنيف/novels: 200. /categories meta "167 قسم", no hidden
+  slugs on it; homepage has no link to the two hidden ones.
+- Header cache rebuilt: 13 parents (first 7: 1,2,3,4,5,9,60).
+- /, /about, search results: 200. Queue worker restarted (RUNNING).
+  0 production.ERROR since the deploy.
