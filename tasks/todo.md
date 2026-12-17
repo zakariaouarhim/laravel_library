@@ -1130,3 +1130,8 @@ Full phpunit run not done (blocked: it runs against the dev DB).
 - Header cache rebuilt: 13 parents (first 7: 1,2,3,4,5,9,60).
 - /, /about, search results: 200. Queue worker restarted (RUNNING).
   0 production.ERROR since the deploy.
+
+# robots.txt sitemap line (2026-12-17)
+- [x] public/robots.txt pointed Google at https://maktabat-elfokara.com/sitemap.xml
+      (dead domain, from the SEO audit). Now https://alfokara.com/sitemap.xml.
+      Static file served by nginx: deploy is git pull only.

@@ -23,4 +23,4 @@ Disallow: /*?price_min=
 Disallow: /*?price_max=
 Disallow: /*?view=
 
-Sitemap: https://maktabat-elfokara.com/sitemap.xml
+Sitemap: https://alfokara.com/sitemap.xml
