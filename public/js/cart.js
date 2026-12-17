@@ -32,9 +32,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () {
             var id = this.dataset.id;
             var input = document.getElementById('qty_' + id);
-            var newQty = parseInt(input.value) + 1;
+            var oldQty = parseInt(input.value);
+            var newQty = oldQty + 1;
             input.value = newQty;
-            updateQuantityOnServer(id, newQty);
+            updateQuantityOnServer(id, newQty, oldQty);
         });
     });
 
@@ -47,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (currentQty > 1) {
                 var newQty = currentQty - 1;
                 input.value = newQty;
-                updateQuantityOnServer(id, newQty);
+                updateQuantityOnServer(id, newQty, currentQty);
             }
         });
     });
@@ -68,18 +69,23 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function updateQuantityOnServer(itemId, newQuantity) {
+    function updateQuantityOnServer(itemId, newQuantity, oldQuantity) {
+        var input = document.getElementById('qty_' + itemId);
         cartPost(window.routes.updateCartQuantity, { id: parseInt(itemId), quantity: newQuantity })
         .then(function (response) { return response.json(); })
         .then(function (data) {
             if (data.success) {
                 updateItemTotal(itemId);
-                updateSummary();
+                updateSummary(data.summary);
             } else {
+                // Refused (e.g. not enough stock): the cart still holds the
+                // old quantity, so the box must show it too.
+                if (input) input.value = oldQuantity;
                 showToast(data.message || 'حدث خطأ', 'danger');
             }
         })
         .catch(function () {
+            if (input) input.value = oldQuantity;
             showToast('حدث خطأ في الاتصال', 'danger');
         });
     }
@@ -96,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (data.success) {
                 setTimeout(function () {
                     if (itemEl) itemEl.remove();
-                    updateSummary();
+                    updateSummary(data.summary);
                     updateCartCount(data.cartCount);
 
                     // Check if cart is empty
@@ -157,24 +163,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function updateSummary() {
-        var items = document.querySelectorAll('.cart-item');
-        var subtotal = 0;
-        items.forEach(function (item) {
-            var price = parseFloat(item.dataset.price);
-            var qty = parseInt(item.querySelector('.qty-input').value);
-            subtotal += price * qty;
-        });
-
-        var shipping = 25.00;
-        var discount = 0.00;
-        var total = subtotal + shipping - discount;
-
-        var subtotalEl = document.getElementById('subtotal');
-        var totalEl = document.getElementById('total');
-
-        if (subtotalEl) subtotalEl.textContent = subtotal.toFixed(2) + ' د.م';
-        if (totalEl) totalEl.textContent = total.toFixed(2) + ' د.م';
+    /**
+     * Show the summary the server sent back (CartService::summary). This used
+     * to recompute it here with a hardcoded 25 shipping, so a 295 cart with
+     * free shipping showed a 320 total. Without a summary (a response from
+     * before this change), reload: the page then renders it server-side.
+     */
+    function updateSummary(summary) {
+        if (summary && window.renderOrderSummary) {
+            window.renderOrderSummary(summary, 0);
+        } else {
+            location.reload();
+        }
     }
 
     function updateCartCount(count) {

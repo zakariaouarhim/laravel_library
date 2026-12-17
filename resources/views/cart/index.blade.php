@@ -153,15 +153,13 @@
                                         @endif
                                     </span>
                                 </div>
-                                @if($shipping == 0 && $freeThreshold > 0)
-                                    <div class="free-shipping-badge" style="background: linear-gradient(135deg, #d4edda, #c3e6cb); color: #155724; padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 0.85rem; font-weight: 600; margin-top: 4px;">
-                                        <i class="fas fa-truck me-1"></i> شحن مجاني! طلبك تجاوز {{ number_format($freeThreshold, 0) }} د.م
-                                    </div>
-                                @elseif($freeThreshold > 0 && $subtotal < $freeThreshold)
-                                    <div class="free-shipping-hint" style="background: #fff3cd; color: #856404; padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 0.82rem; margin-top: 4px;">
-                                        <i class="fas fa-info-circle me-1"></i> أضف {{ number_format($freeThreshold - $subtotal, 2) }} د.م للحصول على شحن مجاني
-                                    </div>
-                                @endif
+                                {{-- Both always present: js/order-summary.js shows the one that applies after a cart change. --}}
+                                <div id="freeShippingBadge" class="free-shipping-badge" style="background: linear-gradient(135deg, #d4edda, #c3e6cb); color: #155724; padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 0.85rem; font-weight: 600; margin-top: 4px;" @unless($cartSummary['free_shipping']) hidden @endunless>
+                                    <i class="fas fa-truck me-1"></i> شحن مجاني! طلبك تجاوز {{ number_format($freeThreshold, 0) }} د.م
+                                </div>
+                                <div id="freeShippingHint" class="free-shipping-hint" style="background: #fff3cd; color: #856404; padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 0.82rem; margin-top: 4px;" @if($cartSummary['free_shipping_remaining'] === null) hidden @endif>
+                                    <i class="fas fa-info-circle me-1"></i> أضف <span id="freeShippingRemaining">{{ number_format($cartSummary['free_shipping_remaining'] ?? 0, 2) }}</span> د.م للحصول على شحن مجاني
+                                </div>
                                 <div class="summary-row discount-row">
                                     <span>الخصم</span>
                                     <span id="discount">-{{ number_format($discount, 2) }} د.م</span>
@@ -209,7 +207,8 @@
     <script src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}" defer></script>
     <script src="{{ asset('js/scripts.js') }}" defer></script>
     <script src="{{ asset('js/csrf.js') }}" defer></script>
-    <script src="{{ asset('js/cart.js') }}" defer></script>
+    <script src="{{ asset('js/order-summary.js') }}?v={{ filemtime(public_path('js/order-summary.js')) }}" defer></script>
+    <script src="{{ asset('js/cart.js') }}?v={{ filemtime(public_path('js/cart.js')) }}" defer></script>
     <script>
         // Remove a whole offer group, then reload to recompute totals.
         document.querySelectorAll('.remove-offer-btn').forEach(function (btn) {

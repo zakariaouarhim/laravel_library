@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         input.value = newQuantity;
                         syncQuantityInputs(itemElement);
                         updateItemPriceDisplay(itemElement);
-                        updateTotals();
+                        updateTotals(data.summary);
                         showCartToast('تم تحديث الكمية بنجاح');
                     } else {
                         // Revert to original value if server update failed
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         input.value = newQuantity;
                         syncQuantityInputs(itemElement);
                         updateItemPriceDisplay(itemElement);
-                        updateTotals();
+                        updateTotals(data.summary);
                         showCartToast('تم تحديث الكمية بنجاح');
                     } else {
                         // Revert to original value if server update failed
@@ -212,7 +212,7 @@ function removeFromCart2(itemId) {
             }
 
             // Update totals
-            updateTotals();
+            updateTotals(data.summary);
         } else {
             showCartToast('حدث خطأ أثناء حذف المنتج. يرجى المحاولة لاحقًا.', 'error');
         }
@@ -247,59 +247,33 @@ function showCartToast(message, type = 'success') {
     toast.show();
 }
 
-function updateTotals() {
-    // Get all cart items
-    const cartItems = document.querySelectorAll('[data-item-id]');
-    const config = window.shippingConfig || { cost: 25.00, freeThreshold: 0 };
+// The server's order summary (CartService::summary): from the page at load
+// (window.cartSummary), then from each cart-change response.
+let orderSummary = window.cartSummary || null;
 
-    // Calculate subtotal
-    let subtotal = 0;
-    let discount = 0;
-
-    cartItems.forEach(item => {
-        const quantityInput = item.querySelector('.quantity-input');
-        const quantity = parseInt(quantityInput.value);
-        const price = parseFloat(quantityInput.getAttribute('data-price'));
-
-        if (!isNaN(quantity) && !isNaN(price)) {
-            subtotal += price * quantity;
-        }
-    });
-
-    // Dynamic shipping: free if threshold is met
-    let shipping = config.cost;
-    if (config.freeThreshold > 0 && subtotal >= config.freeThreshold) {
-        shipping = 0;
+/**
+ * Show the order summary. Pricing is the server's: this used to recompute it
+ * from the page, with the shipping fee read from a total that was already
+ * free and the offers left out. Only the coupon is applied here, as the
+ * server will apply it again when the order is placed.
+ */
+function updateTotals(summary) {
+    if (summary) { orderSummary = summary; }
+    if (!orderSummary || !window.renderOrderSummary) {
+        location.reload();
+        return;
     }
 
-    // Get discount value (in case it was set by a coupon)
-    const discountElement = document.getElementById('discount');
-    if (discountElement) {
-        const discountText = discountElement.textContent.trim();
-        const discountMatch = discountText.match(/-?([\d.,]+)/);
-        if (discountMatch) {
-            discount = parseFloat(discountMatch[1].replace(',', ''));
-        }
-    }
-
-    // Calculate total
-    const total = subtotal + shipping - discount;
-
-    // Update DOM elements
-    document.getElementById('subtotal').textContent = `${subtotal.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} د.م`;
-    const shippingEl = document.getElementById('shipping');
-    if (shipping === 0 && config.freeThreshold > 0) {
-        shippingEl.innerHTML = '<span style="color: #28a745; font-weight: 600;">مجاني</span>';
-    } else {
-        shippingEl.textContent = `${shipping.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} د.م`;
-    }
-    document.getElementById('discount').textContent = `-${discount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} د.م`;
-    document.getElementById('total').textContent = `${total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} د.م`;
+    const discountEl = document.getElementById('discount');
+    const couponDiscount = discountEl && discountEl.hasAttribute('data-coupon-discount')
+        ? (parseFloat(discountEl.getAttribute('data-coupon-discount')) || 0)
+        : 0;
+    window.renderOrderSummary(orderSummary, couponDiscount);
 
     // Disable checkout button if cart is empty
     const completeOrderBtn = document.getElementById('completeOrder');
     if (completeOrderBtn) {
-        completeOrderBtn.disabled = cartItems.length === 0;
+        completeOrderBtn.disabled = document.querySelectorAll('[data-item-id]').length === 0;
     }
 }
 
@@ -361,7 +335,7 @@ function enableQuantityInput(itemId) {
                     updateItemPriceDisplay(itemElement);
                     
                     // Update overall totals
-                    updateTotals();
+                    updateTotals(data.summary);
                     
                     // Show success message
                     showCartToast('تم تحديث الكمية بنجاح');
@@ -391,13 +365,7 @@ function enableQuantityInput(itemId) {
 // ============================================================
 (function () {
     function getSubtotal() {
-        let subtotal = 0;
-        document.querySelectorAll('[data-item-id]').forEach(function (item) {
-            const q = parseInt(item.querySelector('.quantity-input').value);
-            const p = parseFloat(item.querySelector('.quantity-input').getAttribute('data-price'));
-            if (!isNaN(q) && !isNaN(p)) subtotal += q * p;
-        });
-        return subtotal;
+        return orderSummary ? orderSummary.subtotal : 0;
     }
 
     function applyCoupon() {
@@ -464,28 +432,6 @@ function enableQuantityInput(itemId) {
         const btn = document.getElementById('applyCoupon');
         if (btn) btn.addEventListener('click', applyCoupon);
     });
-
-    // Patch updateTotals to respect the stored coupon discount
-    const _origUpdateTotals = window.updateTotals;
-    window.updateTotals = function () {
-        if (typeof _origUpdateTotals === 'function') _origUpdateTotals();
-        const discountEl = document.getElementById('discount');
-        if (!discountEl || !discountEl.hasAttribute('data-coupon-discount')) return;
-        const couponDiscount = parseFloat(discountEl.getAttribute('data-coupon-discount')) || 0;
-        discountEl.textContent = '-' + couponDiscount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' د.م';
-
-        // Recalculate total with coupon
-        let subtotal = 0;
-        document.querySelectorAll('[data-item-id]').forEach(function (item) {
-            const q = parseInt(item.querySelector('.quantity-input').value);
-            const p = parseFloat(item.querySelector('.quantity-input').getAttribute('data-price'));
-            if (!isNaN(q) && !isNaN(p)) subtotal += q * p;
-        });
-        const config = window.shippingConfig || { cost: 25.00, freeThreshold: 0 };
-        const shipping = (config.freeThreshold > 0 && subtotal >= config.freeThreshold) ? 0 : config.cost;
-        const total = subtotal + shipping - couponDiscount;
-        document.getElementById('total').textContent = total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' د.م';
-    };
 })();
 
 // Form submission handler to ensure all data is synced

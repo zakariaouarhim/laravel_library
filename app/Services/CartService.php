@@ -340,6 +340,35 @@ class CartService
     }
 
     /**
+     * The order summary as the cart and checkout pages display it. The pages
+     * render it as is, at load (Blade) and after every cart change (the JSON
+     * responses), through public/js/order-summary.js. They used to recompute
+     * it in JS and got it wrong: cart.js charged a hardcoded 25 even above
+     * the free-shipping threshold, checkout.js took the fee from a total that
+     * was already free, and both left the offers out.
+     *
+     * @param array|null $totals calculateTotals() output, when the caller has it
+     * @return array{subtotal: float, shipping: float, free_shipping: bool, free_shipping_remaining: float|null, total: float}
+     */
+    public function summary(?array $totals = null): array
+    {
+        $t = $totals ?? $this->calculateTotals($this->loadCart());
+        $free = $t['shipping'] == 0 && $t['freeThreshold'] > 0;
+
+        return [
+            'subtotal'      => (float) $t['subtotal'],
+            'shipping'      => (float) $t['shipping'],
+            'free_shipping' => $free,
+            // How much more buys free shipping; null when it is free already
+            // or the store has no threshold.
+            'free_shipping_remaining' => !$free && $t['freeThreshold'] > 0 && $t['subtotal'] < $t['freeThreshold']
+                ? round($t['freeThreshold'] - $t['subtotal'], 2)
+                : null,
+            'total'         => (float) $t['total'],
+        ];
+    }
+
+    /**
      * Merge the guest session cart into the given user's DB cart.
      *
      * Called from the Login event listener so a guest who added books

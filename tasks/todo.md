@@ -1017,3 +1017,37 @@ worker) → php8.2-fpm reload (no migration).
 - As www-data: the homepage blob was cached, BookCache::forget() removed it,
   the next homepage view rebuilt it. BookObserver no longer has the old
   private methods. 0 root-owned files, 0 production.ERROR since the deploy.
+
+# Cart page showed 320 for a 295 cart with free shipping (2026-12-17)
+
+A customer reported (WhatsApp): subtotal 295, shipping "مجاني", total 320.
+cart.js recomputed the summary after every quantity change or removal with a
+hardcoded `shipping = 25.00` and no free-shipping threshold, while the
+shipping row stayed as the server rendered it. Production's fee is 35
+(threshold 270), so below the threshold the cart showed 10 less than checkout
+charged. checkout.js had its own copy: the fee came from the computed
+shipping (0 when the page loaded free), offers were left out of the subtotal,
+and removing a coupon kept showing its discount. What orders were charged was
+always right (computed server-side): 0 orders where total != subtotal +
+shipping - discount; this customer had not ordered.
+
+- [x] CartService::summary(): the summary as the pages show it (subtotal,
+      shipping, free_shipping, free_shipping_remaining, total).
+- [x] /cart/update-quantity and /remove-from-cart return it; both pages get
+      it at load (cart: Blade flags; checkout: window.cartSummary, replacing
+      window.shippingConfig).
+- [x] public/js/order-summary.js draws it (no pricing in the browser; checkout
+      subtracts only the applied coupon). cart.js and checkout.js call it.
+- [x] Free-shipping badge and hint always in the page, toggled with `hidden`.
+- [x] cart.js: a refused/failed quantity change puts the old value back.
+- [x] ?v=filemtime on cart.js (5 views), checkout.js, order-summary.js: they
+      were cached 30 days, so returning visitors would keep the old code.
+
+## Review (local)
+tests/js/order-summary.test.js (kept, 22 checks): deployed cart.js shows
+"320.00 د.م" for the reported case; fixed shows 295.00. Deployed code fails 15
+of 22 (35 fee, threshold hint, offers in the coupon subtotal, coupon removal);
+fixed passes all. JS suites 189 passed. Throwaway feature test (deleted),
+guest session cart, local fee 35 / threshold 250: endpoints return the same
+totals as SystemSetting::calculateShipping (260 free; 130 + 35 = 165, 120 to
+go), both pages render the matching badge/hint and versioned scripts.

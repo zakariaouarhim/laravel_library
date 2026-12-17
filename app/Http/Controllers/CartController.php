@@ -70,8 +70,9 @@ class CartController extends Controller
     {
         $cart   = $this->cartService->loadCart();
         $totals = $this->cartService->calculateTotals($cart);
+        $cartSummary = $this->cartService->summary($totals);
 
-        return view('cart.index', compact('cart') + $totals);
+        return view('cart.index', compact('cart', 'cartSummary') + $totals);
     }
 
     public function showCheckout()
@@ -89,7 +90,9 @@ class CartController extends Controller
             })->latest('id')->value('phone');
         }
 
-        return view('checkout', compact('cart', 'checkoutToken', 'lastPhone') + $totals);
+        $cartSummary = $this->cartService->summary($totals);
+
+        return view('checkout', compact('cart', 'checkoutToken', 'lastPhone', 'cartSummary') + $totals);
     }
 
     public function removeFromCart(Request $request)
@@ -101,6 +104,7 @@ class CartController extends Controller
                 'success'   => true,
                 'cartCount' => $cartCount,
                 'message'   => 'تم حذف المنتج من السلة بنجاح',
+                'summary'   => $this->cartService->summary(),
             ]);
 
         } catch (\Exception $e) {
@@ -136,6 +140,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'تم تحديث الكمية بنجاح',
+                'summary' => $this->cartService->summary(),
             ]);
 
         } catch (\RuntimeException $e) {
