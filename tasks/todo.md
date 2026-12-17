@@ -1235,3 +1235,12 @@ homepage H1 "ابحث عن كتابك المفضل" named neither the store nor 
   1366 px and 390 px (real viewport via a same-origin iframe; headless
   Chrome clips narrower windows, the live site clipped the same way):
   tagline on one line on desktop, two on phones, carousels unchanged.
+
+# Homepage hero: tagline and lead removed (2026-12-17)
+The owner disliked the H1 second line and the lead paragraph under it.
+- [x] Removed the tagline span and "ابحث في مجموعتنا الكبيرة..." from
+      Index-searchbar; the H1 is back to "ابحث عن كتابك المفضل". Their CSS
+      rules (.hero-tagline, .search-container p) went too.
+- Not hidden with CSS: visually hidden H1 text is hidden-text spam to
+  Google. The brand and topic live in the homepage <title> and meta
+  description; "التوصيل داخل المغرب" goes there with action plan row 8.
