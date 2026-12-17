@@ -1202,3 +1202,14 @@ meta tags or JSON-LD; inLanguage ar / en / fr on books 1 / 12 / 33.
   200 (image/jpeg 64,634 B; image/png 122,681 B).
 - Book pages: inLanguage "ar" and "en" seen across 60 sitemap books, no
   "arabic" left. 0 production.ERROR since the deploy.
+
+# Header mega menu → real category pages (2026-12-17)
+From the SEO audit (action plan row 4). The mega menu linked every parent
+and child to /categories?category=N; CategoryController ignores the
+parameter, so a click on "روايات" opened the generic all-categories page,
+and the sitewide menu sent no links to the category pages themselves.
+- [x] header.blade.php: route('by-category', $category / $child). The menu
+      cache only holds categories with books, so no link can hit a 404.
+## Review (local)
+Throwaway GET test (deleted): homepage has no "?category=" left; all 14
+menu links return 200 and equal their page's canonical URL.

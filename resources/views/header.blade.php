@@ -170,13 +170,13 @@
                         @if(isset($navCategories))
                         @foreach($navCategories->take(7) as $category)
                         <div class="mega-menu-column">
-                            <a href="{{ route('categories.index') }}?category={{ $category->id }}" class="mega-menu-title">
+                            <a href="{{ route('by-category', $category) }}" class="mega-menu-title">
                                 {{ $category->name }}
                             </a>
                             @if($category->children && $category->children->count() > 0)
                             <ul class="mega-menu-list">
                                 @foreach($category->children->take(5) as $child)
-                                <li><a href="{{ route('categories.index') }}?category={{ $child->id }}">{{ $child->name }}</a></li>
+                                <li><a href="{{ route('by-category', $child) }}">{{ $child->name }}</a></li>
                                 @endforeach
                             </ul>
                             @endif
