@@ -112,7 +112,15 @@ from GitHub; it is never edited directly.
    * Blade-only changes: just `git pull` + `runuser -u www-data -- php artisan view:cache`.
 3. Verify on the server (e.g. `php artisan route:list | grep <name>`, or a `tinker --execute` count).
 
-## Scheduler and queue on the VPS (not in git: recreate on a new server)
+## Server config on the VPS (not in git: recreate on a new server)
+* nginx: `/etc/nginx/sites-available/library_fokara` (backups in
+  `/root/nginx-backups/`). alfokara.com is the only canonical host: since
+  2026-12-17 a separate `server { listen 443 ssl; server_name www.alfokara.com; }`
+  block returns `301 https://alfokara.com$request_uri`, and the port-80 block
+  sends www straight there. Never put www back in the main block's
+  `server_name` (it served a full duplicate of the site). Run `nginx -t`
+  before `systemctl reload nginx`. The certificate covers both names; certbot
+  (nginx authenticator) renews it, checked with `certbot renew --dry-run`.
 * Scheduler: `/etc/cron.d/library-fokara` (root-owned, mode 644) holds
   `* * * * * www-data cd /var/www/library_fokara && /usr/bin/php artisan schedule:run >> /dev/null 2>&1`.
   The tasks themselves are in `app/Console/Kernel.php`; each appends its output

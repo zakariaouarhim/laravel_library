@@ -1135,3 +1135,20 @@ Full phpunit run not done (blocked: it runs against the dev DB).
 - [x] public/robots.txt pointed Google at https://maktabat-elfokara.com/sitemap.xml
       (dead domain, from the SEO audit). Now https://alfokara.com/sitemap.xml.
       Static file served by nginx: deploy is git pull only.
+
+# www.alfokara.com → alfokara.com redirect (2026-12-17)
+From the SEO audit: www served a full copy of the site with self-canonicals.
+nginx only (not in git; recorded in CLAUDE.md "Server config on the VPS").
+- [x] Backup: /root/nginx-backups/library_fokara.20261217T213352Z
+- [x] Main HTTPS block: www removed from server_name.
+- [x] New HTTPS block for www: 301 https://alfokara.com$request_uri.
+- [x] Port 80: www → https://alfokara.com directly (was 2 hops via https://www).
+- [x] nginx -t OK, reloaded.
+
+## Review
+- https://www/…, http://www/…, www/robots.txt, www/sitemap.xml: one 301 to the
+  same path and query on alfokara.com (Arabic slugs and ?page= kept).
+- alfokara.com pages 200, http://alfokara.com → https 301, /dbpanel still 401,
+  bare IP unchanged. www certificate still valid.
+- certbot renew --dry-run (nginx authenticator, staging): "all simulated
+  renewals succeeded" for alfokara.com + www; nginx valid and active after.
