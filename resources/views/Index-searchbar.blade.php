@@ -5,7 +5,13 @@
 
         <!-- Content container with search -->
         <div class="container search-container">
-            <h1 class="display-4 fw-bold">ابحث عن كتابك المفضل</h1>
+            {{-- The smaller second line says what the store sells and where;
+                 it stays inside the h1 so search engines read it as the heading. --}}
+            <h1 class="display-4 fw-bold">
+                ابحث عن كتابك المفضل
+                <span class="hero-tagline">كتب عربية، إنجليزية وفرنسية بأسعار مناسبة، مع التوصيل داخل المغرب</span>
+            </h1>
+            <p class="lead">ابحث في مجموعتنا الكبيرة من الكتب عبر الأنواع والتصنيفات.</p>
 
             <form action="{{ route('search.results') }}" method="GET" class="search-box">
                 <input

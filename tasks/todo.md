@@ -1244,3 +1244,6 @@ The owner disliked the H1 second line and the lead paragraph under it.
 - Not hidden with CSS: visually hidden H1 text is hidden-text spam to
   Google. The brand and topic live in the homepage <title> and meta
   description; "التوصيل داخل المغرب" goes there with action plan row 8.
+- [x] Same day, the owner's own wording back: H1 second line "كتب عربية،
+      إنجليزية وفرنسية بأسعار مناسبة، مع التوصيل داخل المغرب" (inside the
+      h1, .hero-tagline) and the lead paragraph restored, CSS rules too.

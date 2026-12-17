@@ -191,6 +191,23 @@
     animation: fadeInUp 0.8s ease-out;
 }
 
+/* Second line of the homepage H1: what the store sells and where. */
+.layout-searchbar .search-container h1 .hero-tagline {
+    display: block;
+    /* ~23px on desktop; never under 15px on phones, where the h1 is 1.8rem. */
+    font-size: max(0.42em, 0.95rem);
+    font-weight: 600;
+    line-height: 1.6;
+    margin-top: 0.75rem;
+}
+
+.layout-searchbar .search-container p {
+    font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+    margin-bottom: 2rem;
+    color: var(--color-white-alpha-90);
+    animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
 .layout-searchbar .search-container form {
     position: relative;
     animation: fadeInUp 0.8s ease-out 0.4s both;
