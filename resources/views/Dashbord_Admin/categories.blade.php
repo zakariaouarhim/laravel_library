@@ -111,6 +111,9 @@
                                     <span style="display:inline-block;width:30px;"></span>
                                     @endif
                                     {{ $parent->name }}
+                                    @unless(isset($visibleIds[$parent->id]))
+                                    <span class="badge bg-warning text-dark ms-2" title="لا تحتوي على كتب نشطة: لا تظهر للزبائن ولا لمحركات البحث حتى تضاف إليها كتب">مخفية عن المتجر</span>
+                                    @endunless
                                 </td>
                                 <td class="text-center">
                                     @if($parent->categorie_icon)
@@ -146,6 +149,9 @@
                                     <td class="child-indent">
                                         <i class="fas fa-level-up-alt fa-rotate-90 text-muted me-2" style="font-size:.75rem;"></i>
                                         {{ $child->name }}
+                                        @unless(isset($visibleIds[$child->id]))
+                                        <span class="badge bg-warning text-dark ms-2" title="لا تحتوي على كتب نشطة: لا تظهر للزبائن ولا لمحركات البحث حتى تضاف إليها كتب">مخفية عن المتجر</span>
+                                        @endunless
                                     </td>
                                     <td class="text-center">
                                         @if($child->categorie_icon)

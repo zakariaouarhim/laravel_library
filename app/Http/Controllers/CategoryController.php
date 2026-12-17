@@ -13,9 +13,11 @@ class CategoryController extends Controller
 
     public function index()
     {
+        // Only categories with books: empty ones are hidden from the store.
         $categorie = Category::whereNull('parent_id')
+            ->hasLiveBooks()
             ->with(['children' => function ($q) {
-                $q->withCount(['books' => function ($q) {
+                $q->hasLiveBooks()->withCount(['books' => function ($q) {
                     $q->where('type', 'book');
                 }]);
             }])
@@ -33,7 +35,7 @@ class CategoryController extends Controller
         $categorie = $categorie->sortByDesc('total_books')->values();
 
         $totalBooks = Book::where('type', 'book')->count();
-        $totalCategories = Category::count();
+        $totalCategories = Category::hasLiveBooks()->count();
 
         $seo = app(MetaBuilder::class)->forStatic(
             'الأقسام - مكتبة الفقراء',

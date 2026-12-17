@@ -1061,3 +1061,60 @@ code). Live guest cart (session only, emptied after), book 951 at 140:
   window.cartSummary, no shippingConfig left.
 - Removed: subtotal 0. cart.js, checkout.js and order-summary.js are served
   with ?v=; order-summary.js 200. 0 production.ERROR since the deploy.
+
+# Hide empty categories from the storefront (2026-12-17)
+
+From the SEO audit: 236 of 402 categories have no live book (151 in the
+English/French trees, 85 Arabic). They show in the menu and on /categories,
+return 200 with "(0 كتاب)", and are in the sitemap. Decision (owner): hide
+them, don't delete them; admins keep managing them, and a category comes back
+by itself once it gets a book.
+
+"Has books" = it or one of its children has an active book in book_category
+(same rule the category page uses to list books).
+
+- [x] Category::scopeHasLiveBooks() (whereHas books active, or children.books
+      active). One rule, used everywhere below.
+- [x] Category page (BookController::byCategory): 404 when it has no live
+      book. Admins get the same 404 (storefront = what customers and Google see).
+- [x] Header mega menu (AppServiceProvider, header_nav_categories_v2),
+      homepage search-bar list (nav_categories), /categories index
+      (+ its count in the title/meta), search sidebar (search_sidebar_categories),
+      category sidebar (Category::all() in byCategory, relatedCategories,
+      popularCategories), homepage category strip (categoriesStrip), about-page
+      count: all use the scope.
+- [x] Sitemap: categories with the scope; while there, authors and publishers
+      with no live book and the 12 merged author aliases (canonicalOnly) out too.
+- [x] Cache: BookCache::forget also drops the category list caches, so a
+      category reappears right after its first book is saved, not up to 1 h later.
+- [x] Admin categories list: a "مخفية عن المتجر" badge on hidden ones; nothing
+      else changes in the admin.
+- [x] Verify: throwaway test (empty category → 404, gets a book → 200 and in
+      menu + sitemap, back to empty → 404); count on production after deploy
+      (expect 167 categories in the sitemap, 561 authors, 346 publishers).
+
+Also: Category::saved/deleted drop the same menu caches (a rename showed up
+to 1 h late before); the unused Category::all() in byCategory and the
+now-unused scopeParentWithChildren are gone. Search sidebar needed nothing:
+its facets already count only active standard books.
+
+## Review (local)
+Exact rule on production data (read-only): 167 of 402 categories visible,
+235 hidden (151 English/French, 84 Arabic); the audit's 236 counted direct
+books only, and one parent has books only through its children. Note the
+header prints the first 7 parents: before, empty ones such as id 4 took
+those slots.
+
+Throwaway feature test (deleted after the run; dev rows restored: 377
+categories, no temp category, 0 non-active books), 2 tests / 59 assertions:
+- empty parent 4 + child: 404 for a guest and for an admin; not on
+  /categories, not in the cached header tree, not in the sitemap;
+- only a bundle in the child: still 404;
+- an active book attached + BookCache::forget: child and parent 200, on the
+  page, in the menu tree (cached in the step before) and in the sitemap;
+  admin badges drop by 2;
+- book set inactive: 404 again, badges back;
+- a new category saved: header cache dropped;
+- /, /about, /categories ("N قسم" = visible count), search no-results page
+  render; sitemap category URLs = visible count; merged author alias absent.
+Full phpunit run not done (blocked: it runs against the dev DB).

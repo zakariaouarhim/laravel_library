@@ -351,7 +351,7 @@ class AdminPublishingHouseController extends Controller
     private function bustPublisherCaches(): void
     {
         Cache::forget('active_publishers');
-        Cache::forget('sitemap_data_v2');
+        Cache::forget(PageController::SITEMAP_CACHE_KEY);
     }
 
     /** Escape a user string for a LIKE pattern (backslash, % and _). */

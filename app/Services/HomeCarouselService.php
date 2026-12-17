@@ -286,6 +286,7 @@ class HomeCarouselService
     private function categoriesStrip(HomeCarousel $c): Collection
     {
         return Category::withIcons()
+            ->hasLiveBooks()
             ->inRandomOrder()
             ->limit($c->book_limit)
             ->get();

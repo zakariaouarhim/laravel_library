@@ -315,11 +315,13 @@ class BookSearchService
         if ($category->parent_id) {
             return Category::where('parent_id', $category->parent_id)
                 ->where('id', '!=', $category->id)
+                ->hasLiveBooks()
                 ->take($limit)
                 ->get();
         }
 
         return Category::where('parent_id', $category->id)
+            ->hasLiveBooks()
             ->take($limit)
             ->get();
     }
@@ -329,7 +331,8 @@ class BookSearchService
      */
     public function popularCategories(int $limit = 10)
     {
-        return Category::withCount('books')
+        return Category::hasLiveBooks()
+            ->withCount('books')
             ->orderByDesc('books_count')
             ->take($limit)
             ->get();

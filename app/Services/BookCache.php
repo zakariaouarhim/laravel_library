@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Category;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\Log;
  * call it themselves (the product and stock edits, the cover job, checkout,
  * order cancel/return). Until 2026-12-17 only the observer did, so those
  * writes left the homepage showing the old title, price, cover or stock for
- * up to 30 minutes.
+ * up to 30 minutes. It also drops the cached category menus: a category is
+ * shown only while it has a book, so a book's first category can bring it back.
  */
 class BookCache
 {
@@ -29,6 +31,7 @@ class BookCache
         DB::afterCommit(function () use ($bookIds) {
             try {
                 Cache::forget(HomeCarouselService::CACHE_KEY);
+                Category::forgetStorefrontCaches();
 
                 foreach (array_unique($bookIds) as $bookId) {
                     self::forgetRelated($bookId);

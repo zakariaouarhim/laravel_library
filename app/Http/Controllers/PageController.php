@@ -16,15 +16,18 @@ use Illuminate\Support\Facades\Mail;
 
 class PageController extends Controller
 {
+    // v3: categories, authors and publishers with no live book left out.
+    public const SITEMAP_CACHE_KEY = 'sitemap_data_v3';
+
     public function __construct(private MetaBuilder $meta) {}
 
     public function about()
     {
-        $stats = Cache::remember('about_stats', 3600, function () {
+        $stats = Cache::remember('about_stats_v2', 3600, function () {
             return [
                 'books' => Book::where('type', 'book')->count(),
                 'authors' => Author::active()->count(),
-                'categories' => Category::count(),
+                'categories' => Category::hasLiveBooks()->count(),
             ];
         });
 
@@ -115,7 +118,11 @@ class PageController extends Controller
         // key, and nothing invalidates this cache, so reusing the old key would
         // have thrown "Undefined variable $series" in the view for up to an hour
         // after release. Bump the suffix whenever a key is added or removed here.
-        $sitemapData = Cache::remember('sitemap_data_v2', 3600, function () {
+        $sitemapData = Cache::remember(self::SITEMAP_CACHE_KEY, 3600, function () {
+            // Only pages with something on them: an empty category is a 404, and
+            // an author or publisher with no live book is an empty page.
+            $live = fn ($q) => $q->active()->standardOnly();
+
             // slug is required — getRouteKey() returns slug; without it the URLs fall back to ID.
             return [
                 'books' => Book::where('type', 'book')
@@ -126,16 +133,20 @@ class PageController extends Controller
                     ->select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),
-                'authors' => Author::active()
+                // canonicalOnly: a merged alias 301s to its canonical author.
+                'authors' => Author::active()->canonicalOnly()
+                    ->whereHas('books', $live)
                     ->select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),
-                'categories' => Category::select('id', 'slug', 'updated_at')
+                'categories' => Category::hasLiveBooks()
+                    ->select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),
                 // canonicalOnly: a merged duplicate 301s to the canonical
                 // page, so listing it would submit a redirect as a URL.
                 'publishers' => PublishingHouse::active()->canonicalOnly()
+                    ->whereHas('books', $live)
                     ->select('id', 'slug', 'updated_at')
                     ->orderBy('updated_at', 'desc')
                     ->get(),

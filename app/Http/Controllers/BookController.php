@@ -452,7 +452,7 @@ class BookController extends Controller
         // counts. Listing all of them made every results page ~650 KB of HTML.
         $facets = $this->searchService->facets($matchedIds);
         $categories = $this->searchService->trimCategoryTree(
-            Cache::remember('search_sidebar_categories', 3600,
+            Cache::remember(Category::SEARCH_SIDEBAR_CACHE_KEY, 3600,
                 fn() => Category::whereNull('parent_id')->with('children')->get()),
             $facets['categories']
         );
@@ -563,9 +563,10 @@ class BookController extends Controller
     public function index()
     {
         // Categories for the homepage search bar (Index-searchbar partial).
-        $categorie = Cache::remember('nav_categories', 3600, function () {
+        $categorie = Cache::remember(Category::HOME_NAV_CACHE_KEY, 3600, function () {
             return Category::whereNull('parent_id')
-                ->with('children')
+                ->hasLiveBooks()
+                ->with(['children' => fn ($q) => $q->hasLiveBooks()])
                 ->take(13)
                 ->get();
         });
@@ -590,6 +591,10 @@ class BookController extends Controller
 
     public function byCategory(Request $request, Category $category)
     {
+        // An empty category is hidden from the store: its page is a 404 for
+        // everyone (Google included) until a book is added to it.
+        abort_unless(Category::whereKey($category->id)->hasLiveBooks()->exists(), 404);
+
         // Get current category and its children
         $childCategoryIds = $category->children->pluck('id')->toArray();
         $allCategoryIds = array_merge([$category->id], $childCategoryIds);
@@ -620,7 +625,6 @@ class BookController extends Controller
         // Additional data for the filters
         $authors = Cache::remember('active_authors', 3600, fn() => Author::active()->get());
         $publishingHouses = Cache::remember('active_publishers', 3600, fn() => PublishingHouse::active()->get());
-        $categories = Category::all();
 
         switch ($request->input('sort')) {
             case 'newest':
@@ -640,13 +644,13 @@ class BookController extends Controller
         // Final result with pagination
         $books = $query->with(['primaryAuthor', 'publishingHouse', 'bundles:id,title,price,image'])->paginate(12)->appends($request->query());
 
-        // Sidebar: sibling/child categories ordered by book count, then name
+        // Sidebar: sibling/child categories with books, ordered by book count, then name
         if ($category->children->count() > 0) {
             // Parent category -> show its children
-            $sidebarSource = $category->children()->withCount('books');
+            $sidebarSource = $category->children()->hasLiveBooks()->withCount('books');
         } elseif ($category->parent) {
             // Child category -> show siblings (parent's children)
-            $sidebarSource = $category->parent->children()->withCount('books');
+            $sidebarSource = $category->parent->children()->hasLiveBooks()->withCount('books');
         } else {
             $sidebarSource = null;
         }
@@ -679,7 +683,6 @@ class BookController extends Controller
         return view('by-category', compact(
             'books',
             'category',
-            'categories',
             'authors',
             'publishingHouses',
             'displayCategories',

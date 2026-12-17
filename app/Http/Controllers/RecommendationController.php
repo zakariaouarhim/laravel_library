@@ -74,7 +74,8 @@ class RecommendationController extends Controller
         $books = $query->paginate(12)->appends($request->query());
 
         $categories = Category::whereNull('parent_id')
-            ->with('children')
+            ->hasLiveBooks()
+            ->with(['children' => fn ($q) => $q->hasLiveBooks()])
             ->get();
 
         $wishlistBookIds = auth()->user()->wishlist()->pluck('books.id')->toArray();

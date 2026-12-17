@@ -48,8 +48,10 @@ class AppServiceProvider extends ServiceProvider
         View::composer('header', function ($view) {
            // v2: eager-load children — the mega menu reads $category->children,
            // which lazy-loaded one query per category on every page render.
-           $navCategories = Cache::remember('header_nav_categories_v2', 3600, function () {
-               return Category::parentWithChildren()->with('children')->get();
+           // Only categories with books: empty ones are hidden from the store.
+           $navCategories = Cache::remember(Category::HEADER_NAV_CACHE_KEY, 3600, function () {
+               $visible = fn ($q) => $q->hasLiveBooks();
+               return Category::whereHas('children', $visible)->with(['children' => $visible])->get();
            });
            $view->with('navCategories', $navCategories);
 

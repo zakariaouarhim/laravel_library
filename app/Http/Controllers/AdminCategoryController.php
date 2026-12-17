@@ -27,7 +27,10 @@ class AdminCategoryController extends Controller
         // Flat list of parents for the "parent" dropdown in the create/edit modals
         $parentOptions = $categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name]);
 
-        return view('Dashbord_Admin.categories', compact('categories', 'stats', 'parentOptions'));
+        // Categories the store shows; the rest get a "hidden" badge here.
+        $visibleIds = Category::hasLiveBooks()->pluck('id')->flip();
+
+        return view('Dashbord_Admin.categories', compact('categories', 'stats', 'parentOptions', 'visibleIds'));
     }
 
     public function store(StoreCategoryRequest $request)
