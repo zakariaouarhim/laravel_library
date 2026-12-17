@@ -1009,3 +1009,11 @@ endpoint, rendered `/` again: deployed code still shows the old title, fixed
 code shows the new one. Dev rows restored, suite green.
 Not covered (bounded by the 30-min expiry): author/publisher renames and
 merges, category edits, new reviews.
+
+## Deploy (2026-12-17, commit 641b3d9)
+pull → config/route/view:cache → queue:restart (the cover job runs in the
+worker) → php8.2-fpm reload (no migration).
+- Home 200, /login 302; the queue worker restarted on the new code.
+- As www-data: the homepage blob was cached, BookCache::forget() removed it,
+  the next homepage view rebuilt it. BookObserver no longer has the old
+  private methods. 0 root-owned files, 0 production.ERROR since the deploy.
