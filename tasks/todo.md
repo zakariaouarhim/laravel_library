@@ -1051,3 +1051,13 @@ fixed passes all. JS suites 189 passed. Throwaway feature test (deleted),
 guest session cart, local fee 35 / threshold 250: endpoints return the same
 totals as SystemSetting::calculateShipping (260 free; 130 + 35 = 165, 120 to
 go), both pages render the matching badge/hint and versioned scripts.
+
+## Deploy (2026-12-17, commit 62c4e37)
+pull → config/route/view:cache → php8.2-fpm reload (no migration, no worker
+code). Live guest cart (session only, emptied after), book 951 at 140:
+- qty 2: summary 280, shipping 0, free; /cart renders total 280.00 with the
+  badge shown and the hint hidden.
+- qty 1: 140 + 35 = 175, 130 to go; /checkout carries the same
+  window.cartSummary, no shippingConfig left.
+- Removed: subtotal 0. cart.js, checkout.js and order-summary.js are served
+  with ?v=; order-summary.js 200. 0 production.ERROR since the deploy.
