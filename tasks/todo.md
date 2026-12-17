@@ -959,4 +959,17 @@ had never run there. Checked before enabling (production, read-only):
 - [x] Kernel: each task appendOutputTo(storage/logs/scheduler.log), so a run
       or a missing run is visible (the silence is how this went unnoticed).
 - [x] CLAUDE.md: documents the cron file and the queue worker (server-only state).
-- [ ] VPS: /etc/cron.d/library-fokara, schedule:run every minute as www-data.
+- [x] VPS: /etc/cron.d/library-fokara, schedule:run every minute as www-data.
+
+## Deploy (2026-12-17, commit cc0052b)
+pull → config/route/view:cache; then installed /etc/cron.d/library-fokara
+(root:root 644). schedule:list shows both tasks due 2026-12-18 03:30/04:00 UTC.
+- End to end: `schedule:test` ran catalogue:prune-api-drafts through the
+  scheduler (nothing to prune); storage/logs/scheduler.log was written, owned
+  by www-data.
+- Cron fired at 12:14:01 as www-data (journalctl -u cron); a manual
+  schedule:run exits 0. No root-owned files in storage/ or bootstrap/cache;
+  0 production.ERROR since.
+- To confirm the first real runs: after 04:00 UTC on 2026-12-18,
+  storage/logs/scheduler.log should have a "Decay applied to N rows." line
+  and a prune line.
