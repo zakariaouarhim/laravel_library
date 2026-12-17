@@ -112,6 +112,15 @@ from GitHub; it is never edited directly.
    * Blade-only changes: just `git pull` + `runuser -u www-data -- php artisan view:cache`.
 3. Verify on the server (e.g. `php artisan route:list | grep <name>`, or a `tinker --execute` count).
 
+## Scheduler and queue on the VPS (not in git: recreate on a new server)
+* Scheduler: `/etc/cron.d/library-fokara` (root-owned, mode 644) holds
+  `* * * * * www-data cd /var/www/library_fokara && /usr/bin/php artisan schedule:run >> /dev/null 2>&1`.
+  The tasks themselves are in `app/Console/Kernel.php`; each appends its output
+  to `storage/logs/scheduler.log`. Added 2026-12-17: before that nothing ran.
+* Queue: supervisor program `library-fokara-queue` (`queue:work database`),
+  log `storage/logs/queue.log`. Run `queue:restart` after deploying code the
+  worker executes (e.g. Scout indexing).
+
 ## If the site 500s with a `storage`/cache write error
 Ownership got broken (usually artisan run as root). Fix:
 ```bash

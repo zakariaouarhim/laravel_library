@@ -941,3 +941,22 @@ No catch-up: there is no price history to find the missed cuts, and an old
 pull → config/route/view:cache → php8.2-fpm reload (no migration).
 Home and a book page 200, admin 302 to login, notifyPriceDrop() and
 BookObserver::updated() loaded, 0 production.ERROR since the deploy.
+
+# Scheduled tasks never ran on production (2026-12-17)
+
+No crontab, /etc/cron.d entry or systemd timer ran `schedule:run` on the VPS,
+so `interests:decay` (03:30 UTC) and `catalogue:prune-api-drafts` (04:00 UTC)
+had never run there. Checked before enabling (production, read-only):
+- prune --dry-run: nothing to delete. 5 unreviewed api: drafts, oldest
+  2026-11-19, so the first real deletion is due 2026-12-19. No FK references
+  catalogue_reference, so nothing cascades.
+- decay: 340 of 343 interest rows get one day's 0.44% decay; 0 get zeroed.
+  A first run does not catch up the missed months.
+- CLI `php` is 8.2.35, same as php-fpm. App and server clocks are both UTC.
+- `books:rewrite-descriptions` was never scheduled (manual runs / the admin AI
+  button; it calls a paid API), so it stays out.
+
+- [x] Kernel: each task appendOutputTo(storage/logs/scheduler.log), so a run
+      or a missing run is visible (the silence is how this went unnoticed).
+- [x] CLAUDE.md: documents the cron file and the queue worker (server-only state).
+- [ ] VPS: /etc/cron.d/library-fokara, schedule:run every minute as www-data.
