@@ -1644,3 +1644,34 @@ and id. Hiding an alias row instead would touch ~15 category queries
   (breadcrumb and JSON-LD: English Books > Romance). Sitemap 166 categories
   (398 in all, 166 shown by the store), none merged; /categories and the
   homepage link none. laravel.log not written.
+
+# SEO row 12, step 3: small category data fixes (2026-12-18)
+Data only, no code. One tinker script on production that aborts unless each
+category and book still has the name, parent and links read just before.
+- [x] Fix three category names, slugs (so addresses) unchanged: 44 "اصحة
+      نفسية" -> "الصحة النفسية"; 397 "Development personnelle" ->
+      "Développement personnel"; 30 "رومانسي " -> "رومانسي" (trailing space).
+      No code looks these names up (the suggester maps other names; the
+      livremoi hint already says "Développement personnel"), and the search
+      index holds no category names.
+- [x] Book 1024 نامت الأعين واستيقظت الوحوش: category_id was 33 but it had no
+      links, so it was on no category page (the only such book). Now linked
+      to رعب وغموض (33, main) and روايات (1).
+- [x] Book 14 IT ENDS WITH US, the Arabic edition (language arabic, Arabic
+      description): out of English "Novels" (10), into رومانسي (30, main) and
+      روايات (1); category_id 10 -> 30. Parent link added like most books in
+      30 (62 of 66) and 33 (76 of 78).
+## Done on production (2026-12-18 19:14)
+- Before: 1024 no links, category_id 33; 14 links 10*, category_id 10. The
+  three categories had no meta title, description or intro text.
+- After: 1024 links 1, 33*; 14 links 1, 30*; no book has a category_id
+  without the matching link (was 1). Sitemap and category caches dropped.
+  The admin was moving catch-all books into روايات / رعب وغموض at the same
+  time, so those counts rose by more than these two books.
+- Live: the three category pages 200 at the same address and canonical,
+  with the new name in the title and h1; the homepage menu shows "الصحة
+  النفسية" and no old name. 1024 is on /تصنيف/رعب-وغموض (page 5) and
+  روايات (page 16); 14 on /تصنيف/رومانسي (page 1) and no longer on novels.
+  Breadcrumbs: روايات > رعب وغموض and روايات > رومانسي. Sitemap: 166
+  categories incl. the three. laravel.log not written; queue empty (the 3
+  failed jobs are August order e-mails refused by Gmail's daily limit).
