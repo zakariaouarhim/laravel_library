@@ -288,9 +288,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="editorial_content" class="form-label">المحتوى التحريري <small class="text-muted">(يظهر للزوار أعلى صفحة التصنيف)</small></label>
+                        <label for="editorial_content" class="form-label">المحتوى التحريري <small class="text-muted">(يظهر في الصفحة الأولى من التصنيف: الفقرة الأولى فوق الكتب، والباقي تحتها)</small></label>
                         <textarea id="editorial_content" name="editorial_content" class="form-control" rows="8" maxlength="3000" placeholder="اكتب 150-300 كلمة عن هذا التصنيف، يفصل بين الفقرات سطر فارغ">{{ old('editorial_content') }}</textarea>
-                        <div class="form-text">يدعم الفقرات (سطر فارغ = فقرة جديدة). أفضل لأقسام SEO. اتركه فارغاً للأقسام الفرعية.</div>
+                        <div class="form-text">سطر فارغ = فقرة جديدة. اجعل الفقرة الأولى قصيرة (سطران أو ثلاثة)، فهي وحدها فوق الكتب. لا يغيّر وصف الصفحة في نتائج البحث.</div>
                     </div>
 
                     <!-- SEO override fields. Empty = use auto-generated MetaBuilder fallback. -->
@@ -384,9 +384,9 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="edit_editorial_content" class="form-label">المحتوى التحريري <small class="text-muted">(يظهر للزوار أعلى صفحة التصنيف)</small></label>
+                    <label for="edit_editorial_content" class="form-label">المحتوى التحريري <small class="text-muted">(يظهر في الصفحة الأولى من التصنيف: الفقرة الأولى فوق الكتب، والباقي تحتها)</small></label>
                     <textarea id="edit_editorial_content" class="form-control" rows="8" maxlength="3000" placeholder="اكتب 150-300 كلمة عن هذا التصنيف، يفصل بين الفقرات سطر فارغ"></textarea>
-                    <div class="form-text">يدعم الفقرات (سطر فارغ = فقرة جديدة). أفضل لأقسام SEO. اتركه فارغاً للأقسام الفرعية.</div>
+                    <div class="form-text">سطر فارغ = فقرة جديدة. اجعل الفقرة الأولى قصيرة (سطران أو ثلاثة)، فهي وحدها فوق الكتب. لا يغيّر وصف الصفحة في نتائج البحث.</div>
                 </div>
 
                 <!-- SEO override fields. Populated by openEditModal() from the row's data attributes. -->

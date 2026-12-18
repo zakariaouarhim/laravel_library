@@ -180,15 +180,18 @@ class SchemaBuilder
     /**
      * CollectionPage with embedded ItemList. $books may be paginator or collection.
      *
-     * @param string|null $url the page's canonical (page 2 onwards has its own)
+     * @param string|null $url   the page's canonical (page 2 onwards has its own)
+     * @param string[]    $intro the intro paragraphs this page shows (page 1
+     *                           only); the first describes the collection
      */
-    public function forCategory(Category $category, $books, ?string $url = null): array
+    public function forCategory(Category $category, $books, ?string $url = null, array $intro = []): array
     {
         return $this->stripNulls([
             '@context'    => 'https://schema.org',
             '@type'       => 'CollectionPage',
             'name'        => $category->meta_title ?: "كتب {$category->name}",
-            'description' => $category->meta_description ?: null,
+            'description' => $category->meta_description
+                ?: ($intro ? Str::limit($intro[0], 300) : null),
             'url'         => $url ?? route('by-category', $category),
             'mainEntity'  => $this->forItemList($books),
         ]);

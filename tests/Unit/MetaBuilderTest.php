@@ -100,6 +100,17 @@ class MetaBuilderTest extends TestCase
         $this->assertSame('وصف من الإدارة', $seo['description']);
     }
 
+    public function test_the_intro_text_does_not_replace_the_generated_description(): void
+    {
+        $c = $this->category(12, 'فلسفة');
+        $c->editorial_content = "نبذة عن القسم تظهر في الصفحة.\n\nفقرة ثانية.";
+
+        $this->assertSame(
+            'كتب فلسفة في مكتبة الفقراء: 31 كتابًا بأسعار مناسبة مع التوصيل داخل المغرب، منها «أ» و«ب» و«ج».',
+            $this->meta->forCategory($c, 31, $this->books('أ', 'ب', 'ج', 'د'))['description']
+        );
+    }
+
     public function test_page_two_onwards_has_its_number_and_its_own_canonical(): void
     {
         $novels = $this->category(1, 'روايات');

@@ -1675,3 +1675,38 @@ category and book still has the name, parent and links read just before.
   Breadcrumbs: روايات > رعب وغموض and روايات > رومانسي. Sitemap: 166
   categories incl. the three. laravel.log not written; queue empty (the 3
   failed jobs are August order e-mails refused by Gmail's daily limit).
+
+# SEO row 13: category intro texts, first four (2026-12-18)
+Report: 150-300 words for the 20 largest categories, starting with روايات,
+فانتازيا, خيال ومغامرة and كتب دينية, in the existing editorial_content field.
+Texts approved by the user; each names only books that are in the store and
+in stock (checked on production), and claims come from the data (most
+ordered = order_details, most searched = search_queries).
+- [x] Page 1 only: page 2 onwards (indexed under its own canonical) shows
+      just its books, so the text is not repeated across pages.
+- [x] First paragraph above the books, the rest below them under «عن قسم
+      ...»: 160 words at the top would push the books off a phone's first
+      screen. All of it visible, nothing folded.
+- [x] Meta description keeps the generated line (count, price, delivery,
+      titles): today a filled intro replaces it with its first 155
+      characters, as on أدب أسيوي (a one-sentence test text).
+- [x] CollectionPage description = the first paragraph, page 1 only (where
+      it is visible); an admin meta_description still wins.
+- [x] Admin label says where the paragraphs show.
+- [ ] Production: save the four texts; clear the test sentence on أدب أسيوي.
+## Review (local)
+- Category::editorialParagraphs() (split on blank lines, trimmed, empties
+  dropped) replaces the HTML accessor; BookController passes $intro (page 1
+  only) to the view and to SchemaBuilder::forCategory; Blade escapes it.
+- tests/Feature/CategoryIntroTest (4): order lead < books < «عن قسم» <
+  paragraphs 2, 3 (CRLF and blank-with-space separators), markup escaped,
+  CollectionPage description = lead, meta description generated; page 2: no
+  intro, no description; one paragraph: no lower panel; blank intro: nothing;
+  admin meta description wins. Unit: intro does not replace the generated
+  description. On the old code 3 of the 4 feature tests and the unit test
+  fail (the admin-override test already passed). Suite 56 unit + 10 feature.
+- Dev DB: the four texts saved (روايات held a self-development placeholder).
+  Headless Chrome, phone 390 px: no sideways scroll; lead 190 px tall above
+  the subcategory and filter boxes (which come before the books on a phone
+  anyway); the rest under the books with its heading. Desktop the same. The
+  first-letter style keeps Arabic letters joined («كتب»).

@@ -821,7 +821,8 @@ body {
 
 /* ============================================
    Category editorial section — subtle accent panel
-   Renders admin-written copy above the book grid.
+   The intro text, page 1 only: its first paragraph above the book grid,
+   the rest below it (.category-editorial-more) under a heading.
    ============================================ */
 .category-editorial {
     padding: 2rem 0 0;
@@ -849,6 +850,17 @@ body {
     margin-bottom: 0;
 }
 
+.category-editorial-more {
+    padding: 0 0 3rem;
+}
+
+.category-editorial-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-primary-dark, #203a61);
+    margin: 0 0 1rem;
+}
+
 .category-editorial-body p:first-child::first-letter {
     font-size: 1.4em;
     font-weight: 600;
@@ -858,6 +870,12 @@ body {
 @media (max-width: 768px) {
     .category-editorial {
         padding-top: 1.25rem;
+    }
+    .category-editorial-more {
+        padding: 0 0 2rem;
+    }
+    .category-editorial-title {
+        font-size: 1.1rem;
     }
     .category-editorial-body {
         padding: 1.25rem 1.25rem;

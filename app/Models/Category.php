@@ -54,18 +54,20 @@ class Category extends Model
     ];
 
     /**
-     * Render editorial_content (admin-provided plain text) as safe paragraphs.
-     * Splits on blank lines and HTML-escapes each chunk before wrapping in <p>.
+     * The intro text (editorial_content, plain text the admin writes) as
+     * paragraphs, split on blank lines. The category page shows the first
+     * above the books and the rest below them, on page 1 only; Blade escapes
+     * them, so no markup the admin types reaches the page.
+     *
+     * @return string[]
      */
-    public function getEditorialContentHtmlAttribute(): string
+    public function editorialParagraphs(): array
     {
-        if (empty($this->editorial_content)) {
-            return '';
-        }
-        return collect(preg_split('/\R\s*\R/', trim($this->editorial_content)))
-            ->filter()
-            ->map(fn ($para) => '<p>' . e(trim($para)) . '</p>')
-            ->implode("\n");
+        return collect(preg_split('/\R\s*\R/u', trim((string) $this->editorial_content)))
+            ->map(fn ($paragraph) => trim((string) $paragraph))
+            ->filter(fn ($paragraph) => $paragraph !== '')
+            ->values()
+            ->all();
     }
      // Parent category has many children
     public function children()

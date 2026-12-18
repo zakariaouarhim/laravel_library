@@ -34,11 +34,14 @@
         'breadcrumbs' => $crumbs,
     ])
 
-    @if(isset($category) && !empty($category->editorial_content))
+    {{-- The intro text, page 1 only (BookController::byCategory): its first
+         paragraph here, the rest below the books, so the books stay on a
+         phone's first screen. --}}
+    @if(!empty($intro))
         <section class="category-editorial">
             <div class="container">
                 <div class="category-editorial-body">
-                    {!! $category->editorial_content_html !!}
+                    <p>{{ $intro[0] }}</p>
                 </div>
             </div>
         </section>
@@ -242,6 +245,19 @@
     </div>
         </div>
     </div>
+
+    @if(count($intro ?? []) > 1)
+        <section class="category-editorial category-editorial-more">
+            <div class="container">
+                <div class="category-editorial-body">
+                    <h2 class="category-editorial-title">عن قسم {{ $category->name }}</h2>
+                    @foreach(array_slice($intro, 1) as $paragraph)
+                        <p>{{ $paragraph }}</p>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 @endsection
 
 @push('scripts')

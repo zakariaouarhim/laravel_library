@@ -107,11 +107,12 @@ class MetaBuilder
         $title = $category->meta_title
             ? $category->meta_title . $pageLabel
             : $this->categoryTitle($name, $tree, $isRoot, $pageLabel);
-        // Fallback chain: explicit override → editorial copy (first ~155 chars) → generated.
+        // The admin's meta description, or the generated one. The intro text
+        // (editorial_content) is left out: the generated line (count, price,
+        // delivery, titles) says more in a search result than the intro's
+        // first 155 characters cut mid-sentence.
         $description = $category->meta_description
-            ?: ($category->editorial_content
-                ? $this->clip(strip_tags($category->editorial_content))
-                : $this->categoryDescription($name, $tree, $isRoot, $count, $books));
+            ?: $this->categoryDescription($name, $tree, $isRoot, $count, $books);
 
         return [
             'title'       => $title,

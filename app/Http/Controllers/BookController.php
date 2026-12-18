@@ -669,6 +669,10 @@ class BookController extends Controller
             $seo['canonical'] = route('by-category', $category);
         }
 
+        // The intro text shows on page 1 only: page 2 onwards is indexed under
+        // its own canonical, and the same text on every page would repeat it.
+        $intro = $books->currentPage() === 1 ? $category->editorialParagraphs() : [];
+
         $schemaBuilder = app(\App\Services\Seo\SchemaBuilder::class);
         $trail = [
             ['label' => 'الرئيسية', 'url' => url('/')],
@@ -680,7 +684,7 @@ class BookController extends Controller
         $trail[] = ['label' => $category->name];
 
         $schemas = [
-            'collection'  => $schemaBuilder->forCategory($category, collect($books->items()), $seo['canonical']),
+            'collection'  => $schemaBuilder->forCategory($category, collect($books->items()), $seo['canonical'], $intro),
             'breadcrumbs' => $schemaBuilder->forBreadcrumbs($trail),
         ];
 
@@ -691,7 +695,8 @@ class BookController extends Controller
             'languages',
             'displayCategories',
             'seo',
-            'schemas'
+            'schemas',
+            'intro'
         ));
     }
 }
