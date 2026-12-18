@@ -1526,3 +1526,9 @@ empty author or publisher line.
   laravel.log not written.
 - "Unknown Publisher" still shows on books linked to the real publisher
   record of that name (id 256): a data fix for row 12, not this change.
+## Deploy (2026-12-18, commit 9859aa4, caches + php-fpm reload)
+- Live /search-books: 0 "Unknown" for مصباح, فواصل, حامل صفحات, قطط,
+  زيكولا, عصير الكتب, أسرار التسويق الرقمي; accessories have no author or
+  publisher; books keep theirs (أرض زيكولا: عمرو عبد الحميد, عصير الكتب).
+- The admin has meanwhile given أسرار التسويق الرقمي its author (إبراهيم
+  العبود). laravel.log not written.
