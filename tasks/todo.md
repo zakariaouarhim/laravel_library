@@ -1479,3 +1479,7 @@ whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
   as before. Screenshots checked; suite 51/51; laravel.log not written.
 - Next to propose: the page shows "Unknown Author" (with a pen icon and an
   "عن الكاتب" tab) on the 11 items with no author, 8 of them accessories.
+## Deploy (2026-12-18, commit 3c2d60b, view:cache)
+- Live: the 8 accessories show no stats strip, details = date added only;
+  the-power-of-habit (no page count): language, publisher, ISBN, no empty
+  pages box or row; أرض زيكولا: every row. laravel.log not written.
