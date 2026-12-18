@@ -39,7 +39,7 @@
                                 </div>
                                 <div class="category-info">
                                     <h3>{{ $category->name }}</h3>
-                                    <span class="books-count">{{ $category->total_books }} كتاب</span>
+                                    <span class="books-count">{{ \App\Support\ArabicCount::books((int) $category->total_books) }}</span>
                                 </div>
                             </div>
                         </a>

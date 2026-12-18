@@ -124,7 +124,8 @@ class PublisherController extends Controller
 
         $books = $publisher->books()->where('type', 'book')->standardOnly()->with(['primaryAuthor', 'bundles:id,title,price,image'])->paginate(12);
 
-        $seo = app(MetaBuilder::class)->forPublisher($publisher);
+        // The description names the count the page lists and its first books.
+        $seo = app(MetaBuilder::class)->forPublisher($publisher, $books->total(), collect($books->items()));
         if ($books->currentPage() > 1) {
             $seo['robots']    = 'noindex,follow';
             $seo['canonical'] = route('publisher.show', $publisher);

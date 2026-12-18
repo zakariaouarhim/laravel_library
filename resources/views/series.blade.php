@@ -37,9 +37,9 @@
                         @if($series->author)
                             <span><i class="fas fa-pen-fancy"></i> <a href="{{ route('author.show', $series->author) }}" style="color:inherit;text-decoration:none;">{{ $series->author->name }}</a></span>
                         @endif
-                        <span><i class="fas fa-book"></i> {{ $series->total_volumes }} كتاب</span>
+                        <span><i class="fas fa-book"></i> {{ \App\Support\ArabicCount::books((int) $series->total_volumes) }}</span>
                         @if($series->total_volumes)
-                            <span><i class="fas fa-list-ol"></i> {{ $series->total_volumes }} جزء</span>
+                            <span><i class="fas fa-list-ol"></i> {{ \App\Support\ArabicCount::volumes((int) $series->total_volumes) }}</span>
                         @endif
                         @if($series->language_label)
                             <span><i class="fas fa-language"></i> {{ $series->language_label }}</span>

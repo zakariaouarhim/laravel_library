@@ -2,8 +2,11 @@
 
 return [
     'site_name'           => env('SEO_SITE_NAME', 'مكتبة الفقراء'),
-    'default_title'       => env('SEO_DEFAULT_TITLE', 'مكتبة الفقراء - كتب بأسعار مناسبة للجميع'),
-    'default_description' => env('SEO_DEFAULT_DESCRIPTION', 'مكتبة الفقراء - متجر إلكتروني لبيع الكتب بأسعار مناسبة. اكتشف تشكيلة واسعة من الكتب العربية والمترجمة في مختلف المجالات.'),
+    // Homepage title and description (also the fallback for pages without their own).
+    'default_title'       => env('SEO_DEFAULT_TITLE', 'مكتبة الفقراء - كتب عربية، إنجليزية وفرنسية بأسعار مناسبة في المغرب'),
+    'default_description' => env('SEO_DEFAULT_DESCRIPTION', 'متجر كتب إلكتروني: روايات، تطوير الذات، كتب دينية وأدب عالمي، بالعربية والإنجليزية والفرنسية، بأسعار مناسبة مع التوصيل داخل المغرب.'),
+    // The store's name in Latin script, for English and French titles and descriptions.
+    'site_name_latin'     => env('SEO_SITE_NAME_LATIN', 'alfokara.com'),
     // Share card for pages without their own image (1200x630 JPEG: Facebook,
     // WhatsApp and X do not show SVG). nginx caches images for a year, so give
     // a new version a new file name rather than overwriting this one.

@@ -76,7 +76,7 @@
                             </span>
                         @endif
                         <span class="publisher-card-books">
-                            <i class="fas fa-book"></i> {{ $publisher->books_count }} كتاب
+                            <i class="fas fa-book"></i> {{ \App\Support\ArabicCount::books((int) $publisher->books_count) }}
                         </span>
                     </div>
                     @auth

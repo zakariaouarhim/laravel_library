@@ -170,7 +170,11 @@ class AuthorController extends Controller
             ->withAvg('reviews as reviews_avg_rating', 'rating')
             ->paginate(12, ['*'], 'page');
 
-        $seo = app(MetaBuilder::class)->forAuthor($author);
+        $otherRoleBooks = $coAuthorBooks->concat($translatedBooks)->concat($editedBooks)->concat($illustratedBooks);
+        $totalBooks     = $primaryBooks->total() + $otherRoleBooks->count();
+
+        // The description names the count the page shows and its first books.
+        $seo = app(MetaBuilder::class)->forAuthor($author, $totalBooks, collect($primaryBooks->items())->concat($otherRoleBooks));
 
         $schemaBuilder = app(SchemaBuilder::class);
         $trail = [
@@ -195,6 +199,7 @@ class AuthorController extends Controller
             'translatedBooks',
             'editedBooks',
             'illustratedBooks',
+            'totalBooks',
             'seo',
             'schemas'
         ));

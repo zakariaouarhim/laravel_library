@@ -1247,3 +1247,38 @@ The owner disliked the H1 second line and the lead paragraph under it.
 - [x] Same day, the owner's own wording back: H1 second line "كتب عربية،
       إنجليزية وفرنسية بأسعار مناسبة، مع التوصيل داخل المغرب" (inside the
       h1, .hero-tagline) and the lead paragraph restored, CSS rules too.
+
+# Row 8: title and description templates (2026-12-18)
+From the SEO audit (action plan row 8). Production data: 1,282 live books,
+168 live categories (English Books and French trees named in English/French),
+570 authors with books (46 with a biography), 334 publishers (9 with a
+description), 13 titles shared by two live books.
+- [x] ArabicCount helper: كتاب واحد / كتابان / 3–10 كتب / 11–99 كتابًا / 100 كتاب
+      (rule on the last two digits); unit test.
+- [x] Home: title and description name the three languages and المغرب.
+- [x] Category title: natural label ("كتب" prefix only when the name is not
+      already كتب/روايات/أدب/قصص/مذكرات/سيرة/مقالات...) + "في المغرب";
+      English tree in English, French tree in French. Description: count with
+      correct agreement + delivery in Morocco + the first book titles shown.
+- [x] Book title: same-title editions get (بالإنجليزية/بالفرنسية/بالعربية) when
+      the languages differ, else (publisher). Fallback description with المغرب.
+- [x] Author / publisher description (no bio/description): count + titles +
+      delivery in Morocco. Fix "دار دار ..." in the publisher fallback.
+- [x] Titles cut at a word boundary, never mid-word.
+- [x] Visible count badges (author, authors, publisher, publishers, categories,
+      series) use the same helper.
+- Admin overrides (meta_title / meta_description, bio, editorial text) still win.
+- Wording approved by the owner before the build.
+## Review (local)
+- tests/Unit/ArabicCountTest (15 counts + volumes) and MetaBuilderTest (9:
+  Arabic/English/French categories, all-listed and single-book wording, long
+  titles dropped not cut, admin text wins, author/publisher, edition label,
+  word-boundary titles) pass, on unsaved models: no DB rows read or written.
+  Full suite 27/27.
+- Before/after on 20 local pages: every title and description as approved;
+  "كتب جورج أورويل  -" double space gone; "دار Unknown Publisher" gone;
+  badges read 27 كتابًا, كتابان, كتاب واحد, 3 كتب.
+- Production check (read-only): publisher badges equal the listed books for
+  all 366 publishers (the 25 vs 6 gap is local test data only).
+- Category names that read oddly in titles: "رومانسي" (كتب رومانسي) and
+  "اصحة نفسية" (typo). Renaming keeps the URL (slug set only on create).

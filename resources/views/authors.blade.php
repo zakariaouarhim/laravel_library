@@ -76,7 +76,7 @@
                             </span>
                         @endif
                         <span class="author-card-books">
-                            <i class="fas fa-book"></i> {{ $author->primary_books_count + ($author->alias_books_count ?? 0) }} كتاب
+                            <i class="fas fa-book"></i> {{ \App\Support\ArabicCount::books($author->primary_books_count + ($author->alias_books_count ?? 0)) }}
                         </span>
                     </div>
                     @auth

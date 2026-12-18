@@ -15,10 +15,6 @@
 @endpush
 
 @section('content')
-    @php
-        $totalBooks = $primaryBooks->total() + $coAuthorBooks->count() + $translatedBooks->count() + $editedBooks->count() + $illustratedBooks->count();
-    @endphp
-
     <!-- Hero Section -->
     <div class="author-hero">
         <div class="container">
@@ -71,7 +67,7 @@
                                 @endif
                             </span>
                         @endif
-                        <span><i class="fas fa-book"></i> {{ $totalBooks }} كتاب</span>
+                        <span><i class="fas fa-book"></i> {{ \App\Support\ArabicCount::books($totalBooks) }}</span>
                     </div>
                 </div>
             </div>

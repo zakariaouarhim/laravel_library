@@ -659,7 +659,7 @@ class BookController extends Controller
             ? $sidebarSource->orderByDesc('books_count')->orderBy('name')->get()
             : collect();
 
-        $seo = app(\App\Services\Seo\MetaBuilder::class)->forCategory($category, $books->total());
+        $seo = app(\App\Services\Seo\MetaBuilder::class)->forCategory($category, $books->total(), collect($books->items()));
         if ($books->currentPage() > 1 || $request->hasAny(['publishers', 'language', 'price_min', 'price_max', 'sort'])) {
             $seo['robots']    = 'noindex,follow';
             $seo['canonical'] = route('by-category', $category);

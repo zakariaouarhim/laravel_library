@@ -44,7 +44,7 @@
                         @if($publisher->founded_year)
                             <span><i class="fas fa-calendar-alt"></i> تأسست {{ $publisher->founded_year }}</span>
                         @endif
-                        <span><i class="fas fa-book"></i> {{ $publisher->books_count }} كتاب</span>
+                        <span><i class="fas fa-book"></i> {{ \App\Support\ArabicCount::books((int) $publisher->books_count) }}</span>
                     </div>
                     @auth
                     @php $isFollowing = \App\Models\Follow::isFollowing(Auth::id(), 'publisher', $publisher->id); @endphp
