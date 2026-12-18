@@ -1509,3 +1509,20 @@ search index, the enrichment service, admin and emails).
 - Meanwhile the admin gave فقه السيرة النبوية (محمد سعيد رمضان البوطي) and
   قيامة الحشاشين (هادي التيمومي) their authors; أسرار التسويق الرقمي has
   none yet. laravel.log not written.
+
+# Search suggestions: no "Unknown Author" (2026-12-18)
+The header search box printed "Unknown Author" (and "Unknown Publisher")
+under items without one: BookSearchService::formatForDropdown sent the
+author_name / publishing_house_name accessors. header.js already skips an
+empty author or publisher line.
+- [x] formatForDropdown sends primaryAuthor?->name and
+      publishingHouse?->name (null without a record). search() already
+      eager-loads both, so no extra queries.
+- [x] tests/Unit/SearchDropdownTest: unsaved models, no DB rows; fails on
+      the old code ("'Unknown Author' is null"), passes on the new.
+## Review (local)
+- /search-books: مصباح, فواصل, حامل صفحات return the accessories with no
+  author and no publisher; زيكولا keeps عمرو عبد الحميد. Suite 53/53;
+  laravel.log not written.
+- "Unknown Publisher" still shows on books linked to the real publisher
+  record of that name (id 256): a data fix for row 12, not this change.

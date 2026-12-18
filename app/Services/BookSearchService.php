@@ -92,6 +92,11 @@ class BookSearchService
      * `url` is the canonical slug page, so a click doesn't go through the
      * /moredetail-v2/{id} 301. `image` is the 150px thumbnail: the dropdown
      * shows covers at ~50px, and the full cover is several times heavier.
+     *
+     * Author and publisher are the real names, or null for an item without
+     * one (an accessory): the author_name / publishing_house_name accessors
+     * would send the placeholders "Unknown Author" / "Unknown Publisher",
+     * and header.js prints whatever it gets. It skips an empty line.
      */
     public function formatForDropdown($books): array
     {
@@ -101,8 +106,8 @@ class BookSearchService
             'title'                 => $book->title,
             'image'                 => $book->thumbnail,
             'price'                 => $book->price,
-            'author_name'           => $book->author_name,
-            'publishing_house_name' => $book->publishing_house_name,
+            'author_name'           => $book->primaryAuthor?->name,
+            'publishing_house_name' => $book->publishingHouse?->name,
         ])->values()->all();
     }
 
