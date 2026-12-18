@@ -257,6 +257,7 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     Route::post('/categories',                  [AdminCategoryController::class, 'store'])->name('categories.store');
     Route::put('/categories/{category}',        [AdminCategoryController::class, 'update'])->name('categories.update');
     Route::delete('/categories/{category}',     [AdminCategoryController::class, 'destroy'])->name('categories.destroy');
+    Route::post('/categories/{category}/merge', [AdminCategoryController::class, 'merge'])->name('categories.merge');
 
     // Series management
     Route::get('/series',                [AdminSeriesController::class, 'index'])->name('series.index');

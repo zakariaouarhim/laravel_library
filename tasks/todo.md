@@ -1583,3 +1583,48 @@ books have no publisher, so every edit of one adds to it.
   Haunting Adeline, الزوج الأبدي show no publisher. Meilisearch: the 14
   docs have publisher null; jobs 0, failed 0; laravel.log not written.
 - For the admin: give the 14 books their real publisher (from the cover).
+
+# SEO row 12, step 2: merge duplicate categories, old address 301s (2026-12-18)
+Merges (production ids; all children of English Books, none has children,
+descriptions, SEO text or an image): Love 377 -> Romance 376 (74 of 75 rows
+already there; The Forty Rules of Love moves), magic 382 -> Fantasy 100 (13
+of 13), Political novels 389 -> Political 388 (2 of 3), Sports 301 ->
+Sports Romance 405 (0 of 4).
+Design: a merge moves everything to the kept category and deletes the merged
+one, as the admin delete does; a category_redirects row keeps its old slug
+and id. Hiding an alias row instead would touch ~15 category queries
+(pickers, menus, import mappers).
+- [x] Migration: category_redirects (old_slug unique, old_category_id,
+      category_id FK cascade). Model CategoryRedirect::targetFor().
+- [x] CategoryMergeService::merge($from, $into) in one transaction: pivot
+      rows (a book already in the target keeps one row, primary if either
+      was), books.category_id, user_category_interests and
+      home_carousel_category (a duplicate row is dropped), reader staging
+      ids; redirects to $from re-pointed to $into (one hop); then delete.
+      Refuses itself and a category with subcategories. Clears BookCache for
+      the books, the sitemap and the category name map.
+- [x] Store route only: the category binder 301s an old slug or id
+      (keeping the query string); admin routes still 404. Legacy
+      /categories/{id} resolves a merged id too.
+- [x] Admin: "merge into" button (rows without subcategories) and modal,
+      POST /admin/categories/{category}/merge; data- attributes, not onclick
+      strings.
+- [x] Tests (DatabaseTransactions: rolled back, all tables InnoDB): moves,
+      primary flags, duplicates, redirect + query string, chain, guards,
+      admin route 404.
+- [ ] Production after deploy: back up the 4 categories' pivot rows, run
+      the 4 merges with the service, check pages, 301s, sitemap.
+## Review (local)
+- tests/Feature/CategoryMergeTest: 5 tests (rows moved and primary flags,
+  interest duplicates, redirect snapshot; 301 for old slug, slug + query,
+  old id, legacy /categories/{id}; admin PUT on the old id 404s; one hop
+  after a second merge; refuses itself and a parent; admin endpoint 422 and
+  200). Rolled back: no rows left. With the old binder, the two redirect
+  tests fail (404). Suite 61/61; views compile; inline script parses.
+- The dev DB lacks magic, Political*, Sports Romance: the production script
+  checks slug, name and the English Books parent and merged nothing. Love ->
+  Romance alone (all 15 already there): /تصنيف/love (also ?sort=, /377,
+  /categories/377) 301 -> /تصنيف/romance; Your Fault's pills lost Love;
+  sitemap has no love. Admin page: 200, merge button on the 366 categories
+  without subcategories, modal hides the category itself and enables the
+  button once a target is picked (headless screenshot).

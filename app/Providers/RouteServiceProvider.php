@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -59,7 +62,25 @@ class RouteServiceProvider extends ServiceProvider
         };
         Route::bind('book', $bindBySlugThenId(\App\Models\Book::class));
         Route::bind('author', $bindBySlugThenId(\App\Models\Author::class));
-        Route::bind('category', $bindBySlugThenId(\App\Models\Category::class));
+        // Categories: the same, plus the old address of a merged (deleted)
+        // category, which the store page answers with a 301 to the category
+        // that took its books (CategoryRedirect), keeping the query string.
+        // Admin routes still 404, so a stale admin tab cannot edit or delete
+        // the other category by mistake.
+        $bindCategory = $bindBySlugThenId(\App\Models\Category::class);
+        Route::bind('category', function ($v) use ($bindCategory) {
+            try {
+                return $bindCategory($v);
+            } catch (ModelNotFoundException|NotFoundHttpException $e) {
+                $to = request()->routeIs('by-category') ? \App\Models\CategoryRedirect::targetFor($v) : null;
+                if (!$to) {
+                    throw $e;
+                }
+                throw new HttpResponseException(
+                    redirect()->route('by-category', array_merge([$to], request()->query()), 301)
+                );
+            }
+        });
         Route::bind('publisher', $bindBySlugThenId(\App\Models\PublishingHouse::class));
         Route::bind('series', $bindBySlugThenId(\App\Models\Series::class));
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\CategoryRedirect;
 use App\Models\PublishingHouse;
 use App\Models\Series;
 
@@ -24,7 +25,9 @@ class LegacyRedirectController extends Controller
 
     public function category($id)
     {
-        $category = Category::findOrFail($id);
+        // A merged category's old id goes straight to the category that took
+        // its books (one hop, not via its old slug).
+        $category = Category::find($id) ?? CategoryRedirect::targetFor((string) $id) ?? abort(404);
         return redirect()->route('by-category', $category, 301);
     }
 

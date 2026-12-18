@@ -137,6 +137,12 @@
                                                 onclick="confirmDelete({{ $parent->id }}, '{{ addslashes($parent->name) }}')">
                                             <i class="fas fa-trash"></i>
                                         </button>
+                                        @unless($parent->children->count())
+                                        <button type="button" class="btn-icon text-secondary merge-btn" title="دمج في فئة أخرى"
+                                                data-id="{{ $parent->id }}" data-name="{{ $parent->name }}" data-books="{{ $parent->books_count }}">
+                                            <i class="fas fa-object-group"></i>
+                                        </button>
+                                        @endunless
                                     </div>
                                 </td>
                             </tr>
@@ -181,6 +187,10 @@
                                             <button class="btn-icon text-danger" title="حذف"
                                                     onclick="confirmDelete({{ $child->id }}, '{{ addslashes($child->name) }}')">
                                                 <i class="fas fa-trash"></i>
+                                            </button>
+                                            <button type="button" class="btn-icon text-secondary merge-btn" title="دمج في فئة أخرى"
+                                                    data-id="{{ $child->id }}" data-name="{{ $child->name }}" data-books="{{ $child->books_count }}">
+                                                <i class="fas fa-object-group"></i>
                                             </button>
                                         </div>
                                     </td>
@@ -433,6 +443,40 @@
     </div>
 </div>
 
+<!-- ============================================================ -->
+<!-- Merge Modal                                                   -->
+<!-- ============================================================ -->
+<div class="modal fade" id="mergeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">دمج الفئة</h5>
+            </div>
+            <div class="modal-body">
+                <p id="mergeModalIntro" class="mb-2"></p>
+                <label class="form-label" for="mergeInto">الفئة التي تبقى</label>
+                <select class="form-select" id="mergeInto">
+                    <option value="">اختر الفئة…</option>
+                    @foreach($categories as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->name }}</option>
+                        @foreach($opt->children as $sub)
+                            <option value="{{ $sub->id }}">— {{ $sub->name }}</option>
+                        @endforeach
+                    @endforeach
+                </select>
+                <p class="small text-muted mt-3 mb-0">
+                    تنتقل كتبها إلى الفئة المختارة، ثم تُحذف هذه الفئة، ويُحوَّل رابطها القديم
+                    إلى الفئة المختارة (تحويل دائم 301). لا يمكن التراجع عن الدمج من هذه الصفحة.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary btn-sm" id="confirmMergeBtn" disabled>دمج</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
 <script>
 const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -597,6 +641,57 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', function (
     .finally(function () {
         btn.disabled    = false;
         btn.textContent = 'حذف';
+    });
+});
+
+// ── Merge modal ──────────────────────────────────────────────
+// Names come from data- attributes (textContent), not onclick strings.
+var mergeCategoryId = null;
+var mergeSelect     = document.getElementById('mergeInto');
+var mergeBtn        = document.getElementById('confirmMergeBtn');
+
+document.querySelectorAll('.merge-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        mergeCategoryId = btn.dataset.id;
+        document.getElementById('mergeModalIntro').textContent =
+            'دمج الفئة "' + btn.dataset.name + '" (' + btn.dataset.books + ' كتاب) في:';
+        mergeSelect.value = '';
+        Array.prototype.forEach.call(mergeSelect.options, function (o) {
+            o.hidden = o.disabled = (o.value === mergeCategoryId);
+        });
+        mergeBtn.disabled = true;
+        new bootstrap.Modal(document.getElementById('mergeModal')).show();
+    });
+});
+
+mergeSelect.addEventListener('change', function () {
+    mergeBtn.disabled = !mergeSelect.value;
+});
+
+mergeBtn.addEventListener('click', function () {
+    if (!mergeCategoryId || !mergeSelect.value) return;
+    mergeBtn.disabled    = true;
+    mergeBtn.textContent = '...';
+
+    fetch('/admin/categories/' + mergeCategoryId + '/merge', {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ into: mergeSelect.value }),
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        bootstrap.Modal.getInstance(document.getElementById('mergeModal')).hide();
+        if (data.success) {
+            showToast(data.message, 'success');
+            setTimeout(function () { location.reload(); }, 1500);
+        } else {
+            showToast(data.message || 'تعذر الدمج', 'danger');
+        }
+    })
+    .catch(function () { showToast('حدث خطأ في الاتصال', 'danger'); })
+    .finally(function () {
+        mergeBtn.disabled    = !mergeSelect.value;
+        mergeBtn.textContent = 'دمج';
     });
 });
 

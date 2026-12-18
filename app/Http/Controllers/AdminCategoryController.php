@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\Category;
+use App\Services\CategoryMergeService;
 use App\Services\ImageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class AdminCategoryController extends Controller
@@ -97,6 +99,28 @@ class AdminCategoryController extends Controller
         $category->update($validated);
 
         return response()->json(['success' => true, 'message' => 'تم تحديث الفئة بنجاح.']);
+    }
+
+    /**
+     * Merge this category into another (see CategoryMergeService): its books
+     * move there, it is deleted, and its old address 301s to the other one.
+     */
+    public function merge(Request $request, Category $category, CategoryMergeService $merger)
+    {
+        $validated = $request->validate(['into' => 'required|integer|exists:categories,id']);
+        $into = Category::findOrFail($validated['into']);
+
+        try {
+            $result = $merger->merge($category, $into);
+        } catch (\DomainException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "تم دمج «{$category->name}» في «{$into->name}»: نُقل {$result['moved']} كتاب، "
+                . "و{$result['already']} كانت فيها من قبل. الرابط القديم يُحوَّل إليها.",
+        ]);
     }
 
     public function destroy(Category $category)
