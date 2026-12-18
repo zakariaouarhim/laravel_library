@@ -1693,7 +1693,7 @@ ordered = order_details, most searched = search_queries).
 - [x] CollectionPage description = the first paragraph, page 1 only (where
       it is visible); an admin meta_description still wins.
 - [x] Admin label says where the paragraphs show.
-- [ ] Production: save the four texts; clear the test sentence on أدب أسيوي.
+- [x] Production: save the four texts; clear the test sentence on أدب أسيوي.
 ## Review (local)
 - Category::editorialParagraphs() (split on blank lines, trimmed, empties
   dropped) replaces the HTML accessor; BookController passes $intro (page 1
@@ -1710,3 +1710,15 @@ ordered = order_details, most searched = search_queries).
   the subcategory and filter boxes (which come before the books on a phone
   anyway); the rest under the books with its heading. Desktop the same. The
   first-letter style keeps Arabic letters joined («كتب»).
+## Deploy (2026-12-18, commit 2d1ea50, caches + php-fpm reload, no migration)
+- Texts saved with Eloquent after checking slug, name and id and that the
+  intro was empty: روايات 1, فانتازيا 99, خيال ومغامرة 32, كتب دينية 2 (5
+  paragraphs each, 155-159 words). أدب أسيوي 401: the one-sentence test text
+  ("الأدب الآسيوي هو الأدب الذي ينتجه الكتاب في آسيا", 2026-07-14) cleared.
+  These four are now the only categories with an intro.
+- Live: page 1 of each shows the first paragraph above the books and «عن قسم
+  ...» with 4 paragraphs below them; CollectionPage description = the first
+  paragraph; meta description still the generated line. ?page=2: no intro, no
+  schema description. ?sort=newest (noindex) shows it. أدب أسيوي: generated
+  meta again, no intro. Phone (390 px, live CSS): no sideways scroll, panels
+  as local. laravel.log not written.
