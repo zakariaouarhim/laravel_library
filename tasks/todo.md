@@ -1419,7 +1419,7 @@ the same author, publisher and series pages the book page already links.
 - [x] Tests (unsaved models): links and @ids, merged author → root, inactive
       → name only, series; full suite; local JSON-LD on book, author,
       publisher, series pages.
-- [ ] Deploy; live JSON-LD check; laravel.log.
+- [x] Deploy; live JSON-LD check; laravel.log.
 ## Review (local)
 - New SchemaBuilderTest (8): book → author/publisher/series url + @id; the
   same @id on each entity's own page; merged author keeps its credited name
@@ -1434,3 +1434,14 @@ the same author, publisher and series pages the book page already links.
 - Not code: production has a publisher row literally named "Unknown
   Publisher" (id 256, active, 14 books), shown and linked on those book
   pages. Data cleanup (row 12): give the 14 books their real publisher.
+## Deploy (2026-12-18, commit b197895)
+- Live: أرض زيكولا links عمرو عبد الحميد, عصير الكتب and سلسلة أرض زيكولا
+  with the @ids their pages carry; it-ends-with-us keeps "كولين هوفر" and
+  links colleen-hoover (the root, no redirect); the bundle مخطوطة ابن إسحاق
+  has no isPartOf; سلسلة الخادمة links its author's root page; author and
+  publisher book lists named with @context; the-100-startup, قيامة الحشاشين
+  and the reading lamp no longer say "Unknown Author" / "Unknown Publisher".
+- All 272 distinct author/publisher/series URLs in the data (48 merged-author
+  books, every series book, 60 random books) return 200 with no redirect;
+  no author or publisher mention without its url across all books.
+- laravel.log not written since 2026-12-17.
