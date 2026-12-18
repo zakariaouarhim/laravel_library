@@ -1453,7 +1453,7 @@ whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
       book properties (isbn, inLanguage, numberOfPages, author, publisher,
       isPartOf). Name, url, image, description, offers, reviews unchanged.
 - [x] Tests: accessory is a Product with none of them; a book unchanged.
-- [ ] Local lamp page; deploy; live check on the 8 accessories and a book.
+- [x] Local lamp page; deploy; live check on the 8 accessories and a book.
 ## Review (local)
 - SchemaBuilderTest +1: an accessory with every book field filled in is a
   plain Product without them, keeps name, url, offers; a book keeps
@@ -1462,3 +1462,7 @@ whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
   description, offers only; أرض زيكولا unchanged.
 - Not changed (visible, separate): the book page shows "اللغة العربية" on
   accessories, and the page-count rows even when there is no page count.
+## Deploy (2026-12-18, commit 3f36535)
+- Live: all 8 accessories are "@type": "Product" with name, url, image,
+  description, offers only; أرض زيكولا unchanged (Book + Product with its
+  author, publisher, series links). laravel.log not written.
