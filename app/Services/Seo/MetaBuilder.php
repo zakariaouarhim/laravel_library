@@ -51,7 +51,7 @@ class MetaBuilder
         $title      = $this->clean($book->title);
         $authorName = $this->clean($book->primaryAuthor?->name) ?: null;
 
-        $text        = trim(strip_tags($book->description ?? ''));
+        $text        = $this->plainText($book->description ?? '');
         $description = $book->meta_description
             ?: $this->clip($text !== '' ? $text : $this->bookFallbackDescription($title, $authorName));
 
@@ -138,8 +138,11 @@ class MetaBuilder
     public function forSeries(Series $series): array
     {
         $name        = $this->clean($series->name);
-        $title       = $this->withSiteName("سلسلة {$name}");
-        $description = $this->clip(strip_tags($series->description ?? '') ?: "تصفح كتب سلسلة {$name} المتوفرة في " . config('seo.site_name') . '.');
+        // Some series are named "سلسلة أرض زيكولا" already.
+        $label       = Str::startsWith($name, 'سلسلة') ? $name : "سلسلة {$name}";
+        $title       = $this->withSiteName($label);
+        $about       = $this->plainText($series->description ?? '');
+        $description = $this->clip($about !== '' ? $about : "تصفح كتب {$label} المتوفرة في " . config('seo.site_name') . '.');
 
         return [
             'title'       => $title,
@@ -355,8 +358,12 @@ class MetaBuilder
             return $this->clip("{$subject} في {$site}.");
         }
 
+        // Accessories (reading lamps, bookmarks) are counted as products, not books.
+        $accessories = $books->isNotEmpty() && $books->every(fn ($b) => $b->type === 'accessory');
+        $counted     = $accessories ? ArabicCount::products($count) : ArabicCount::books($count);
+
         $price = $count === 1 ? 'بسعر مناسب' : 'بأسعار مناسبة';
-        $base  = "{$subject} في {$site}: " . ArabicCount::books($count) . " {$price} مع التوصيل داخل المغرب";
+        $base  = "{$subject} في {$site}: {$counted} {$price} مع التوصيل داخل المغرب";
 
         return $this->withTitles($base, $count, $this->titlesOf($books), function (array $t, bool $all) {
             // All of them named: "هو «A»" / "هما «A» و«B»" / "هي ..."; some of them: "منها ...".
@@ -413,6 +420,23 @@ class MetaBuilder
     private function defaultImage(): string
     {
         return asset(config('seo.default_image'));
+    }
+
+    /**
+     * Description text without HTML or the Markdown some rewritten
+     * descriptions carry: heading lines ("# Title", "## Author") go, as do
+     * rules (---), bold markers and bullets. Collapsing to one line is clip()'s job.
+     */
+    private function plainText(string $text): string
+    {
+        $text = strip_tags($text);
+        $text = preg_replace([
+            '/^[ \t]*#{1,6}[ \t].*$/mu',     // heading lines
+            '/^[ \t]*([-*_][ \t]*){3,}$/mu', // horizontal rules
+            '/^[ \t]*[-*+][ \t]+/mu',        // bullet markers
+        ], '', $text);
+
+        return trim(str_replace(['**', '__'], '', $text));
     }
 
     /** One line, no invisible direction marks (some titles carry U+202B), no stray spaces. */

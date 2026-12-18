@@ -129,6 +129,35 @@ class MetaBuilderTest extends TestCase
         $this->assertSame('Penguin', $this->meta->editionLabel($book, collect(['english'])));
     }
 
+    public function test_accessories_are_counted_as_products(): void
+    {
+        $items = collect(['مصباح قراءة', 'فواصل كتب'])->map(fn ($t) => new Book(['title' => $t, 'type' => 'accessory']));
+        $seo   = $this->meta->forCategory($this->category(80, 'Accessories'), 8, $items);
+
+        $this->assertSame('Accessories في مكتبة الفقراء: 8 منتجات بأسعار مناسبة مع التوصيل داخل المغرب، منها «مصباح قراءة» و«فواصل كتب».', $seo['description']);
+    }
+
+    public function test_series_name_is_not_doubled(): void
+    {
+        $series = new \App\Models\Series(['name' => 'سلسلة أرض زيكولا', 'slug' => 's']);
+        $this->assertSame('سلسلة أرض زيكولا - مكتبة الفقراء', $this->meta->forSeries($series)['title']);
+
+        $series = new \App\Models\Series(['name' => 'هاري بوتر', 'slug' => 's2']);
+        $this->assertSame('سلسلة هاري بوتر - مكتبة الفقراء', $this->meta->forSeries($series)['title']);
+    }
+
+    public function test_book_description_loses_markdown(): void
+    {
+        // A title no live book has, so the edition lookup finds nothing.
+        $book = new Book([
+            'title'       => 'zz-meta-test-' . uniqid(),
+            'description' => "# Caught Up – Rewritten Description\n\n**Kai**\n\n---\n\nAs a Chicago pitcher, I do everything alone.",
+        ]);
+        $book->slug = 'zz';
+
+        $this->assertSame('Kai As a Chicago pitcher, I do everything alone.', $this->meta->forBook($book)['description']);
+    }
+
     public function test_titles_are_cut_at_a_word(): void
     {
         $author = new Author(['name' => str_repeat('اسم ', 20)]);

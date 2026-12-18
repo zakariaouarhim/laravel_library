@@ -9,7 +9,7 @@
     @include('partials.page-hero', [
         'title'       => 'الأقسام',
         'icon'        => 'fas fa-th-large',
-        'subtitle'    => 'تصفح ' . $totalCategories . ' قسم يضم ' . $totalBooks . ' كتاب',
+        'subtitle'    => 'تصفح ' . \App\Support\ArabicCount::sections($totalCategories) . ' تضم ' . \App\Support\ArabicCount::books($totalBooks),
         'breadcrumbs' => [
             ['label' => 'الرئيسية', 'url' => route('index.page')],
             ['label' => 'الأقسام'],

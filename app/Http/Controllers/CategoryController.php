@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Book;
 use App\Models\Category;
 use App\Services\Seo\MetaBuilder;
+use App\Support\ArabicCount;
 
 
 class CategoryController extends Controller
@@ -39,7 +40,8 @@ class CategoryController extends Controller
 
         $seo = app(MetaBuilder::class)->forStatic(
             'الأقسام - مكتبة الفقراء',
-            "تصفح جميع أقسام وتصنيفات الكتب المتوفرة في مكتبة الفقراء — {$totalCategories} قسم يضم {$totalBooks} كتاب.",
+            'تصفح جميع أقسام وتصنيفات الكتب المتوفرة في مكتبة الفقراء: '
+                . ArabicCount::sections($totalCategories) . ' تضم ' . ArabicCount::books($totalBooks) . '.',
             route('categories.index')
         );
 

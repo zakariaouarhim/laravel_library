@@ -1282,3 +1282,16 @@ description), 13 titles shared by two live books.
   all 366 publishers (the 25 vs 6 gap is local test data only).
 - Category names that read oddly in titles: "رومانسي" (كتب رومانسي) and
   "اصحة نفسية" (typo). Renaming keeps the URL (slug set only on create).
+## Deploy (2026-12-18, commit 1ef544e) and follow-up fixes
+- Live check of 37 production pages: titles and descriptions as approved,
+  editions told apart (1984 بالعربية/بالإنجليزية, Ugly Love بالفرنسية,
+  البؤساء and Caught Up by publisher), badges 22 كتابًا / 101 كتاب / كتابان.
+- [x] Accessories category said "8 كتب": items that are all accessories are
+      now counted as منتجات.
+- [x] Series named "سلسلة ..." got "سلسلة سلسلة ...": no double prefix.
+- [x] Categories index: "169 قسم يضم 1347 كتاب" → قسمًا تضم كتابًا (meta + hero).
+- [x] 287 live descriptions carry Markdown from the rewrite job (# headings,
+      **, ---); the meta description now drops it. Read-only check on all
+      1,241: 288 change, none empty or under 100 chars, no marks left.
+- Open (not in row 8): the book page prints that Markdown raw, and 9
+  descriptions show the heading "… – Rewritten Description" to visitors.

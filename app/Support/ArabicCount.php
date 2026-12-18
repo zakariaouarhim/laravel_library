@@ -21,6 +21,30 @@ class ArabicCount
         ]);
     }
 
+    /** Non-book products (accessories): منتج واحد, منتجان, 8 منتجات, 12 منتجًا. */
+    public static function products(int $n): string
+    {
+        return self::format($n, [
+            'one'   => 'منتج واحد',
+            'two'   => 'منتجان',
+            'few'   => 'منتجات',
+            'many'  => 'منتجًا',
+            'other' => 'منتج',
+        ]);
+    }
+
+    /** Store sections (categories): قسم واحد, قسمان, 5 أقسام, 169 قسمًا. */
+    public static function sections(int $n): string
+    {
+        return self::format($n, [
+            'one'   => 'قسم واحد',
+            'two'   => 'قسمان',
+            'few'   => 'أقسام',
+            'many'  => 'قسمًا',
+            'other' => 'قسم',
+        ]);
+    }
+
     /** Volumes of a series: جزء واحد, جزءان, 5 أجزاء, 12 جزءًا. */
     public static function volumes(int $n): string
     {
