@@ -1612,7 +1612,7 @@ and id. Hiding an alias row instead would touch ~15 category queries
 - [x] Tests (DatabaseTransactions: rolled back, all tables InnoDB): moves,
       primary flags, duplicates, redirect + query string, chain, guards,
       admin route 404.
-- [ ] Production after deploy: back up the 4 categories' pivot rows, run
+- [x] Production after deploy: back up the 4 categories' pivot rows, run
       the 4 merges with the service, check pages, 301s, sitemap.
 ## Review (local)
 - tests/Feature/CategoryMergeTest: 5 tests (rows moved and primary flags,
@@ -1628,3 +1628,19 @@ and id. Hiding an alias row instead would touch ~15 category queries
   sitemap has no love. Admin page: 200, merge button on the 366 categories
   without subcategories, modal hides the category itself and enables the
   button once a target is picked (headless screenshot).
+## Deploy (2026-12-18, commit d70a169, migrate + caches + php-fpm reload)
+- Merged on production with the service, after the slug/name/parent check
+  (backup of the links, * = primary; also kept in each redirect's snapshot):
+  - Love 377 -> Romance 376: moved 1 (1445 The Forty Rules of Love, its
+    primary and breadcrumb), 74 already there; Romance has 122 links.
+  - magic 382 -> Fantasy 100: 13 already there; Fantasy has 81 links.
+  - Political novels 389 -> Political 388: 1005*, 1006*, 1241* (2 already
+    there); Political is now their primary category and breadcrumb.
+  - Sports 301 -> Sports Romance 405: moved 1288, 1289, 1291, 1294.
+- Live: /تصنيف/love, magic, political-novels, sports 301 to romance,
+  fantasy, political, sports-romance (query string kept; /تصنيف/377 and
+  /categories/377 too); kept pages, روايات 200; unknown slug 404. Animal
+  Farm, Off-Campus 1 and The Forty Rules of Love show the kept category
+  (breadcrumb and JSON-LD: English Books > Romance). Sitemap 166 categories
+  (398 in all, 166 shown by the store), none merged; /categories and the
+  homepage link none. laravel.log not written.
