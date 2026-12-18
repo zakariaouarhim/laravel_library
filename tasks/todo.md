@@ -1502,3 +1502,10 @@ search index, the enrichment service, admin and emails).
   pane. Screenshots checked; suite 51/51; laravel.log not written.
 - Left (not public or not in this change): search dropdown JSON
   (BookSearchService author_name), wishlist and account pages.
+## Deploy (2026-12-18, commit 9069d14, view:cache)
+- Live: 0 "Unknown Author" on the 8 accessories, the 3 books, /accessories
+  (grid: 8 empty author lines; list) and two normal books; accessories have
+  no author line, tab or pane; أرض زيكولا and it-ends-with-us keep them.
+- Meanwhile the admin gave فقه السيرة النبوية (محمد سعيد رمضان البوطي) and
+  قيامة الحشاشين (هادي التيمومي) their authors; أسرار التسويق الرقمي has
+  none yet. laravel.log not written.
