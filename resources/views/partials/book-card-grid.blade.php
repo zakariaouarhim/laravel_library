@@ -32,8 +32,13 @@
 
         <h6><a href="{{ route('moredetail2.page', $book) }}">{{ $book->title }}</a></h6>
 
+        {{-- Empty for an item without an author (an accessory), rather than
+             the author_name placeholder "Unknown Author"; the line keeps its
+             min-height, so a row of cards stays aligned. --}}
         <p class="book-author">
-            <i class="fas fa-user-edit me-1"></i>
+            @if($book->primaryAuthor || ($book->relationLoaded('authors') && $book->authors->isNotEmpty()))
+                <i class="fas fa-user-edit me-1"></i>
+            @endif
             @if($book->primaryAuthor)
                 <a href="{{ route('author.show', $book->primaryAuthor) }}">{{ $book->primaryAuthor->name }}</a>
                 @if($book->primaryAuthor->nationality)
@@ -47,10 +52,6 @@
                 @if($book->authors->count() > 1)
                     <small class="text-muted">+{{ $book->authors->count() - 1 }} مؤلف آخر</small>
                 @endif
-            @elseif($book->author_name)
-                {{ $book->author_name }}
-            @else
-                <span class="text-muted">مؤلف غير محدد</span>
             @endif
         </p>
 

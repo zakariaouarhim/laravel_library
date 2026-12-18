@@ -1483,3 +1483,22 @@ whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
 - Live: the 8 accessories show no stats strip, details = date added only;
   the-power-of-habit (no page count): language, publisher, ISBN, no empty
   pages box or row; أرض زيكولا: every row. laravel.log not written.
+
+# No "Unknown Author" on public pages (2026-12-18)
+The author_name accessor returns "Unknown Author" when a book has no author
+record (11 items on production: the 8 accessories and 3 books). Fixed in the
+public templates; the accessor stays as is (it is also in $appends, the
+search index, the enrichment service, admin and emails).
+- [x] Product page: no author line and no "عن الكاتب" tab or pane without
+      an author.
+- [x] Grid card: the author line stays (min-height keeps a row aligned) but
+      is empty without an author; dropped the placeholder-only branches
+      (author_name, and "مؤلف غير محدد", which never ran). List card: no
+      author line without an author.
+## Review (local)
+- Lamp page: 0 "Unknown Author", no author line/tab/pane; accessories grid:
+  8 empty author lines, cards aligned; list view: no author line on the 8,
+  12/12 on روايات; أرض زيكولا and things-we-left-behind keep line, tab and
+  pane. Screenshots checked; suite 51/51; laravel.log not written.
+- Left (not public or not in this change): search dropdown JSON
+  (BookSearchService author_name), wishlist and account pages.

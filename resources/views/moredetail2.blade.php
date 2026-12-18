@@ -133,26 +133,24 @@
                     <h1 class="v2-title">{{ $book->title }}</h1>
 
                     <!-- Author -->
+                    {{-- None for an item without an author (an accessory), rather
+                         than the author_name placeholder "Unknown Author". --}}
+                    @if($book->primaryAuthor)
                     <div class="v2-author d-flex align-items-center gap-2">
                         <p class="mb-0">
                             <i class="fas fa-pen-fancy" style="color: var(--site-secondary)"></i>
-                            @if($book->primaryAuthor)
-                                <a href="{{ route('author.show', $book->primaryAuthor) }}">{{ $book->primaryAuthor->name }}</a>
-                            @else
-                                {{ $book->author_name }}
-                            @endif
+                            <a href="{{ route('author.show', $book->primaryAuthor) }}">{{ $book->primaryAuthor->name }}</a>
                         </p>
-                        @if($book->primaryAuthor)
-                            @auth
-                                @php $isFollowingAuthor = \App\Models\Follow::isFollowing(Auth::id(), 'author', $book->primaryAuthor->id); @endphp
-                                <button class="v2-follow-btn {{ $isFollowingAuthor ? 'following' : '' }}"
-                                        onclick="toggleFollow('author', {{ $book->primaryAuthor->id }}, this)">
-                                    <i class="fas {{ $isFollowingAuthor ? 'fa-user-check' : 'fa-user-plus' }}"></i>
-                                    <span>{{ $isFollowingAuthor ? 'متابَع' : 'متابعة' }}</span>
-                                </button>
-                            @endauth
-                        @endif
+                        @auth
+                            @php $isFollowingAuthor = \App\Models\Follow::isFollowing(Auth::id(), 'author', $book->primaryAuthor->id); @endphp
+                            <button class="v2-follow-btn {{ $isFollowingAuthor ? 'following' : '' }}"
+                                    onclick="toggleFollow('author', {{ $book->primaryAuthor->id }}, this)">
+                                <i class="fas {{ $isFollowingAuthor ? 'fa-user-check' : 'fa-user-plus' }}"></i>
+                                <span>{{ $isFollowingAuthor ? 'متابَع' : 'متابعة' }}</span>
+                            </button>
+                        @endauth
                     </div>
+                    @endif
 
                     <!-- Series info -->
                     @if($book->series)
@@ -387,7 +385,9 @@
                     <button class="v2-tab-btn" data-target="v2-details"><i class="fas fa-list-ul"></i> تفاصيل</button>
                     <button class="v2-tab-btn" data-target="v2-reviews"><i class="fas fa-star"></i> التقييمات @if($book->reviews_count > 0)<span class="v2-tab-badge">{{ $book->reviews_count }}</span>@endif</button>
                     <button class="v2-tab-btn" data-target="v2-quotes"><i class="fas fa-quote-right"></i> اقتباسات @if(isset($book->quotesWithUsers) && $book->quotesWithUsers->count() > 0)<span class="v2-tab-badge">{{ $book->quotesWithUsers->count() }}</span>@endif</button>
+                    @if($book->primaryAuthor)
                     <button class="v2-tab-btn" data-target="v2-author"><i class="fas fa-user-edit"></i> عن الكاتب</button>
+                    @endif
                     @if($book->isbn)
                     <button class="v2-tab-btn" data-target="v2-preview"><i class="fas fa-book-open"></i> معاينة</button>
                     @endif
@@ -632,6 +632,7 @@
                     </div>
 
                     <!-- Author Bio -->
+                    @if($book->primaryAuthor)
                     <div class="v2-tab-pane" id="v2-author">
                         <div class="v2-author-card">
                             <div class="v2-author-avatar">
@@ -678,6 +679,7 @@
                         </div>
                         @endif
                     </div>
+                    @endif
 
                     @if($book->isbn)
                     <!-- Google Books Preview -->

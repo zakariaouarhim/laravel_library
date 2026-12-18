@@ -9,7 +9,11 @@
          onerror="this.onerror=null;this.src='{{ asset('images/book-placeholder.png') }}'">
     <div>
         <h5><a href="{{ route('moredetail2.page', $book) }}">{{ $book->title }}</a></h5>
-        <p><i class="fas fa-user-edit me-1"></i>{{ $book->author_name }}</p>
+        {{-- No line for an item without an author (an accessory), rather than
+             the author_name placeholder "Unknown Author". --}}
+        @if($book->primaryAuthor)
+            <p><i class="fas fa-user-edit me-1"></i>{{ $book->primaryAuthor->name }}</p>
+        @endif
         @if($book->relationLoaded('series') && $book->series)
             <p class="book-series"><i class="fas fa-layer-group me-1"></i>{{ $book->series->name }}@if($book->volume_number) — الجزء {{ $book->volume_number }}@endif</p>
         @endif
