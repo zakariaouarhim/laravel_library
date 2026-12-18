@@ -63,7 +63,11 @@ class DescriptionRewriteService
             ];
         }
 
+        // The prompt asks for plain text, yet some 2026 runs opened with a
+        // heading ("# Caught Up – Rewritten Description") that visitors saw.
+        // The page already shows the title, so a heading on top always goes.
         $text = trim($response->json('content.0.text') ?? '');
+        $text = trim(preg_replace('/\A(#{1,6}[ \t][^\n]*(\n|\z)\s*)+/u', '', $text));
         if ($text === '') {
             return ['ok' => false, 'text' => null, 'error' => 'Empty response body'];
         }

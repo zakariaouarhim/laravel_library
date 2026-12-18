@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\PublishingHouse;
 use App\Models\Series;
 use App\Services\APIService;
+use App\Support\DescriptionText;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -61,7 +62,8 @@ class SchemaBuilder
             'name'     => $book->title,
             'url'      => route('moredetail2.page', $book),
             'image'    => $book->image ? asset($book->image) : asset(config('seo.default_image')),
-            'description' => $book->description ?: null,
+            // Plain text: the rewrite job left Markdown in some descriptions.
+            'description' => DescriptionText::plain($book->description) ?: null,
             'isbn'        => $book->isbn ?: null,
             // schema.org wants a language code ("ar"), not our internal "arabic".
             'inLanguage'  => APIService::isoLanguageCode($book->language),

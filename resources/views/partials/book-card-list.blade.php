@@ -21,7 +21,7 @@
             </a>
         @endif
         @include('partials._book-card-rating')
-        <p class="text-muted">{{ Str::limit($book->description, 100) }}</p>
+        <p class="text-muted">{{ Str::limit(\App\Support\DescriptionText::plain($book->description), 100) }}</p>
         <div class="d-flex align-items-center mt-2">
             @if($bundledOnly && $firstBundle)
                 <span class="fw-bold text-primary me-3">

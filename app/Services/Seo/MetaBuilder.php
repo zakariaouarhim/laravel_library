@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\PublishingHouse;
 use App\Models\Series;
 use App\Support\ArabicCount;
+use App\Support\DescriptionText;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -51,7 +52,7 @@ class MetaBuilder
         $title      = $this->clean($book->title);
         $authorName = $this->clean($book->primaryAuthor?->name) ?: null;
 
-        $text        = $this->plainText($book->description ?? '');
+        $text        = DescriptionText::plain($book->description);
         $description = $book->meta_description
             ?: $this->clip($text !== '' ? $text : $this->bookFallbackDescription($title, $authorName));
 
@@ -141,7 +142,7 @@ class MetaBuilder
         // Some series are named "سلسلة أرض زيكولا" already.
         $label       = Str::startsWith($name, 'سلسلة') ? $name : "سلسلة {$name}";
         $title       = $this->withSiteName($label);
-        $about       = $this->plainText($series->description ?? '');
+        $about       = DescriptionText::plain($series->description);
         $description = $this->clip($about !== '' ? $about : "تصفح كتب {$label} المتوفرة في " . config('seo.site_name') . '.');
 
         return [
@@ -420,23 +421,6 @@ class MetaBuilder
     private function defaultImage(): string
     {
         return asset(config('seo.default_image'));
-    }
-
-    /**
-     * Description text without HTML or the Markdown some rewritten
-     * descriptions carry: heading lines ("# Title", "## Author") go, as do
-     * rules (---), bold markers and bullets. Collapsing to one line is clip()'s job.
-     */
-    private function plainText(string $text): string
-    {
-        $text = strip_tags($text);
-        $text = preg_replace([
-            '/^[ \t]*#{1,6}[ \t].*$/mu',     // heading lines
-            '/^[ \t]*([-*_][ \t]*){3,}$/mu', // horizontal rules
-            '/^[ \t]*[-*+][ \t]+/mu',        // bullet markers
-        ], '', $text);
-
-        return trim(str_replace(['**', '__'], '', $text));
     }
 
     /** One line, no invisible direction marks (some titles carry U+202B), no stray spaces. */

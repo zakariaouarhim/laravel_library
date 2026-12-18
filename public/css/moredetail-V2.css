@@ -748,6 +748,24 @@
     font-size: 1rem;
     color: #444;
     line-height: 1.85;
+    text-align: start; /* left for English/French (dir="ltr"), right for Arabic */
+}
+
+.v2-description p,
+.v2-description ul {
+    margin: 0 0 0.9em;
+}
+
+.v2-description ul {
+    padding-inline-start: 1.4em;
+}
+
+.v2-description li + li {
+    margin-top: 0.3em;
+}
+
+.v2-description > :last-child {
+    margin-bottom: 0;
 }
 
 /* Details grid */

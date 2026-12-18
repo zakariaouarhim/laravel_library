@@ -1295,3 +1295,43 @@ description), 13 titles shared by two live books.
       1,241: 288 change, none empty or under 100 chars, no marks left.
 - Open (not in row 8): the book page prints that Markdown raw, and 9
   descriptions show the heading "… – Rewritten Description" to visitors.
+
+# Book descriptions: show the rewrite job's Markdown properly (2026-12-18)
+Production, read-only: 328 of 1,314 live descriptions carry Markdown, all
+from the rewrite job (283 in June, 44 in July, 1 in December; the prompt has
+asked for plain text since). The book page prints it raw ("# $100M LEADS",
+"**...**", "---") and runs every paragraph together into one block. 12 start
+with a leftover label heading ("# Caught Up – Rewritten Description",
+"# Twisted Love – English Description", "# Rewritten Description").
+Found: every heading is in the top block (title / "By author"), never mid-text;
+*italic* marks book titles; single line breaks are deliberate ("·" lists,
+quoted blurbs, subtitles), 17 descriptions, no hard-wrapped text.
+- [x] One helper, App\Support\DescriptionText: html() for the page (blank
+      line = paragraph, single break = <br>, "- " lines = list, **bold**,
+      *italic*, "---" dropped, headings shown as a bold line, not h1/h2, so
+      the outline stays H1 > H2; every piece of text escaped first) and
+      plain() for meta, JSON-LD and list cards (headings dropped: they repeat
+      the title and author; marks removed; one line).
+- [x] Book page uses html(); CSS for paragraphs and the list.
+- [x] List-view cards (category, search, accessories, recommendations) use
+      plain(): they show "# $100M LEADS ## By..." today.
+- [x] MetaBuilder uses plain() (now also drops *italic* marks); SchemaBuilder
+      Book description uses plain() (it sends raw Markdown today).
+- [x] Rewrite service: drop a heading line the model puts on top, so the
+      label headings cannot come back.
+- [ ] Data: remove the 12 label headings on production, via Eloquent save()
+      (observer clears the cache, Scout reindexes); back up the 12 rows first.
+- [x] Tests for DescriptionText; full suite; local screenshots before/after;
+      live check after deploy.
+## Review (local + read-only production)
+- tests/Unit/DescriptionTextTest (9: paragraphs and line breaks, headings as
+  bold lines, lists, bold/italic, rules, escaping, plain(), direction, the
+  rewrite service dropping a top heading) pass; full suite 39/39.
+- New helper run over all 1,314 live descriptions (read-only): none empty,
+  no "#", "**", "---" or *marks* left on the page or in plain(); direction
+  852 Arabic rtl, 371 English + 89 French ltr; 2 books tagged English
+  (1299, 1300) have Arabic descriptions and stay rtl.
+- Screens: $100M LEADS reads left to right in paragraphs with a bullet list
+  (was one right-aligned block with "**.today"); الجريمة والعقاب shows its
+  title/author lines in bold above the paragraphs; God of Malice italic.
+- The 12 label headings: removing the first line leaves prose in each.

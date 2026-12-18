@@ -387,7 +387,9 @@
                     <div class="v2-tab-pane active" id="v2-desc">
                         @if($book->description)
                         <h2 class="v2-pane-title">نبذة عن الكتاب</h2>
-                        <p class="v2-description">{{ $book->description }}</p>
+                        {{-- Paragraphs, lists and the rewrite job's Markdown shown as
+                             formatting; English and French text reads left to right. --}}
+                        <div class="v2-description" dir="{{ \App\Support\DescriptionText::direction($book->description) }}">{{ \App\Support\DescriptionText::html($book->description) }}</div>
                         @endif
                     </div>
 
