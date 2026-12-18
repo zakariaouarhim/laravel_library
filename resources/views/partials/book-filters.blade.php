@@ -2,7 +2,19 @@
 {{-- Required: $filterAction (form action URL) --}}
 {{-- Optional: $publishingHouses (collection, shows publishers filter when set;
      a `books_count` on each one is shown next to its name) --}}
+{{-- Optional: $languages (['arabic' => 120, ...]: only these are offered, with
+     counts, and the filter is hidden when there is one; without it, all of
+     Book::LANGUAGES) --}}
 {{-- Optional: $hiddenFields (array of name=>value pairs to preserve in form) --}}
+
+@php
+    $languageOptions = $languages ?? array_fill_keys(App\Models\Book::LANGUAGES, null);
+    $activeLanguage  = request('language');
+    // A language picked from a link must stay visible as selected.
+    if (in_array($activeLanguage, App\Models\Book::LANGUAGES, true) && !array_key_exists($activeLanguage, $languageOptions)) {
+        $languageOptions[$activeLanguage] = 0;
+    }
+@endphp
 
 <div class="sidebar-card">
     <div class="sidebar-card-header">
@@ -26,7 +38,10 @@
                     <i class="fas fa-chevron-up filter-chevron"></i>
                 </h6>
                 <div class="filter-section-body">
+                    {{-- Only worth a search box when some names start hidden. --}}
+                    @if ($publishingHouses->count() > 4)
                     <input type="text" id="publisherSearch" class="form-control mb-3" placeholder="ابحث عن دار النشر...">
+                    @endif
 
                     <div id="publisherList">
                         @foreach ($publishingHouses as $index => $publishingHouse)
@@ -56,6 +71,7 @@
             </div>
             @endif
 
+            @if(count($languageOptions) > 1 || $activeLanguage)
             <!-- Language Filter -->
             <div class="filter-section">
                 <h6 class="filter-title">
@@ -65,14 +81,15 @@
                 <div class="filter-section-body">
                     <select class="form-select custom-select" name="language">
                         <option value="">جميع اللغات</option>
-                        @foreach(App\Models\Book::LANGUAGES as $lang)
-                            <option value="{{ $lang }}" {{ request('language') == $lang ? 'selected' : '' }}>
-                                {{ App\Models\Book::LANGUAGE_LABELS[$lang] }}
+                        @foreach($languageOptions as $lang => $langCount)
+                            <option value="{{ $lang }}" {{ $activeLanguage == $lang ? 'selected' : '' }}>
+                                {{ App\Models\Book::LANGUAGE_LABELS[$lang] }}@isset($langCount) ({{ $langCount }})@endisset
                             </option>
                         @endforeach
                     </select>
                 </div>
             </div>
+            @endif
 
             <!-- Price Range Filter -->
             <div class="filter-section">

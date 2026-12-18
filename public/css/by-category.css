@@ -227,6 +227,21 @@ body {
     color: var(--color-primary);
 }
 
+/* Book count next to a publisher in the filter (search and category pages:
+   only publishers with books there are listed). Same look as
+   `.category-item .badge`. */
+.facet-count {
+    display: inline-block;
+    background-color: var(--color-border-light, #f1f3f5);
+    color: var(--color-text-muted, #6c757d);
+    font-weight: 500;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    padding: 0.1em 0.55em;
+    border-radius: 999px;
+    margin-inline-start: 0.4rem;
+}
+
 /* Custom Select */
 .custom-select {
     border: 2px solid var(--color-border);

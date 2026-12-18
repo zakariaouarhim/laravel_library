@@ -100,6 +100,37 @@ class MetaBuilderTest extends TestCase
         $this->assertSame('وصف من الإدارة', $seo['description']);
     }
 
+    public function test_page_two_onwards_has_its_number_and_its_own_canonical(): void
+    {
+        $novels = $this->category(1, 'روايات');
+        $first  = $this->meta->forCategory($novels, 449, null, 1);
+        $second = $this->meta->forCategory($novels, 449, null, 2);
+
+        $this->assertSame('روايات في المغرب - مكتبة الفقراء', $first['title']);
+        $this->assertSame(route('by-category', $novels), $first['canonical']);
+        $this->assertSame('روايات في المغرب - صفحة 2 - مكتبة الفقراء', $second['title']);
+        $this->assertSame(route('by-category', $novels) . '?page=2', $second['canonical']);
+
+        $english = $this->category(9, 'English Books');
+        $french  = $this->category(79, 'French');
+        $this->assertSame('Romance: English Books in Morocco - Page 3 - مكتبة الفقراء',
+            $this->meta->forCategory($this->category(376, 'Romance', $english), 95, null, 3)['title']);
+        $this->assertSame('Roman : livres en français au Maroc - Page 2 - مكتبة الفقراء',
+            $this->meta->forCategory($this->category(386, 'roman', $french), 33, null, 2)['title']);
+    }
+
+    public function test_page_number_survives_a_long_name_and_an_admin_title(): void
+    {
+        $long  = $this->category(11, 'كتب ' . str_repeat('تاريخ وحضارة ', 5));
+        $title = $this->meta->forCategory($long, 40, null, 12)['title'];
+        $this->assertLessThanOrEqual(70, mb_strlen($title));
+        $this->assertStringEndsWith(' - صفحة 12', $title);
+
+        $c = $this->category(10, 'روايات');
+        $c->meta_title = 'عنوان من الإدارة';
+        $this->assertSame('عنوان من الإدارة - صفحة 2', $this->meta->forCategory($c, 449, null, 2)['title']);
+    }
+
     public function test_author_and_publisher_descriptions(): void
     {
         $author = new Author(['name' => 'أدهم شرقاوي ']);

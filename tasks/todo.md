@@ -1345,3 +1345,45 @@ quoted blurbs, subtitles), 17 descriptions, no hard-wrapped text.
   visible; JSON-LD and meta descriptions plain. laravel.log not written.
 - Data note: books 1299 (The Daisy Chain Flower Shop) and 1300 are tagged
   English but have Arabic descriptions; check their language in admin.
+
+# SEO row 11: category page 2+ indexable, filters that match (2026-12-18)
+Report row 11 (P2). Read-only production: 49 of 169 categories have page 2+
+(221 URLs), today noindex with the canonical on page 1; ?page=99 is an empty
+200; no ORDER BY (MySQL gives id order); every category page lists all 367
+publishers (روايات 357 KB HTML) while a category has a median of 3; 158 of
+169 categories hold one language. No category has meta_title/description.
+- [x] Page 2+ with no filter/sort: index,follow; canonical = itself
+      (route + ?page=N only: view and tracking params stay out).
+- [x] Title gets the page before the site name: "... - صفحة 2 - مكتبة
+      الفقراء" (Arabic tree), "... - Page 2 - ..." (English/French trees);
+      the page number is never clipped. CollectionPage url = the canonical.
+- [x] Filtered or sorted views stay noindex,follow, canonical page 1.
+- [x] Page past the last one: 404.
+- [x] Explicit order: default books.id (today's order, so every page lists
+      the same books), and books.id as tiebreaker after every sort.
+- [x] Publishers filter: only the category's publishers, with counts, most
+      first (shared with the search page's facets); search box only when the
+      list is longer than the 4 shown.
+- [x] Language filter: only the category's languages, with counts; hidden
+      when there is one (unless a language filter is active). Search page
+      unchanged.
+- [x] Drop the unused author list load; .facet-count moves to by-category.css
+      (both pages load it); by-category.js gets ?v= and a null guard.
+- [x] Tests (MetaBuilder page titles, facets); full suite; local pages:
+      canonical/robots/title on page 1, 2, filtered, sorted; 404; HTML size.
+- [ ] Deploy; live check of the same; laravel.log.
+## Review (local)
+- Tests: MetaBuilderTest +2 (page 2/3 titles in the three trees, own
+  canonical; page number kept when a long name is clipped and after an admin
+  title), new BookFacetsTest (publisher and language counts equal a plain
+  count of the same books, on a sorted query that stays unchanged). Full
+  suite 42/42.
+- Local pages: page 1 and ?page=1 canonical on the clean URL; page 2 indexable,
+  "English Books in Morocco - Page 2 - مكتبة الفقراء" / "روايات في المغرب -
+  صفحة 2 - مكتبة الفقراء", canonical and CollectionPage url ?page=2 (also
+  with ?view=list&utm_source); ?sort=, ?language= noindex,follow + page 1;
+  ?page=3 and a one-page category's ?page=2 → 404; ?page=abc → page 1.
+- Filters: only the category's publishers with counts, no search box up to
+  4; languages with counts, hidden for a one-language category, kept (with
+  0) when ?language= picks one it doesn't have. Search page unchanged (all 5
+  languages, search box with 14 publishers). No console errors.

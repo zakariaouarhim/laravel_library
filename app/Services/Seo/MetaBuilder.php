@@ -89,17 +89,24 @@ class MetaBuilder
     }
 
     /**
+     * Page 2 onwards is a page of its own (its own books, its own canonical),
+     * so its title carries the page number: "روايات في المغرب - صفحة 2 - مكتبة الفقراء".
+     *
      * @param int|null        $bookCount the count of books the page lists
      * @param Collection|null $books     the books the page lists first
+     * @param int             $page      the listing page shown
      */
-    public function forCategory(Category $category, ?int $bookCount = null, ?Collection $books = null): array
+    public function forCategory(Category $category, ?int $bookCount = null, ?Collection $books = null, int $page = 1): array
     {
         $name  = $this->clean($category->name);
         $count = $bookCount ?? 0;
         $books ??= collect();
         [$tree, $isRoot] = $this->languageTree($category);
+        $pageLabel = $page > 1 ? ' - ' . ($tree === null ? 'صفحة' : 'Page') . " {$page}" : '';
 
-        $title = $category->meta_title ?: $this->categoryTitle($name, $tree, $isRoot);
+        $title = $category->meta_title
+            ? $category->meta_title . $pageLabel
+            : $this->categoryTitle($name, $tree, $isRoot, $pageLabel);
         // Fallback chain: explicit override → editorial copy (first ~155 chars) → generated.
         $description = $category->meta_description
             ?: ($category->editorial_content
@@ -109,7 +116,8 @@ class MetaBuilder
         return [
             'title'       => $title,
             'description' => $description,
-            'canonical'   => route('by-category', $category),
+            // Only ?page: the view switch and tracking parameters stay out.
+            'canonical'   => route('by-category', $page > 1 ? [$category, 'page' => $page] : $category),
             'image'       => $this->defaultImage(),
             'type'        => 'website',
         ];
@@ -288,7 +296,7 @@ class MetaBuilder
         return [$tree, $tree !== null && $root->is($category)];
     }
 
-    private function categoryTitle(string $name, ?string $tree, bool $isRoot): string
+    private function categoryTitle(string $name, ?string $tree, bool $isRoot, string $pageLabel = ''): string
     {
         $title = match ($tree) {
             'english' => $isRoot ? 'English Books in Morocco' : Str::ucfirst($name) . ': English Books in Morocco',
@@ -296,7 +304,7 @@ class MetaBuilder
             default   => $this->arabicCategoryTitle($name),
         };
 
-        return $this->withSiteName($title);
+        return $this->withSiteName($title, $pageLabel);
     }
 
     private function arabicCategoryTitle(string $name): string
@@ -410,12 +418,19 @@ class MetaBuilder
         return $items ? implode($comma, $items) . $and . $last : (string) $last;
     }
 
-    /** "{title} - مكتبة الفقراء", or just the title when both do not fit. */
-    private function withSiteName(string $title): string
+    /**
+     * "{title}{suffix} - مكتبة الفقراء", or just the title and suffix when the
+     * site name does not fit. The suffix (a page number) is never clipped.
+     */
+    private function withSiteName(string $title, string $suffix = ''): string
     {
-        $full = "{$title} - " . config('seo.site_name');
+        $full = "{$title}{$suffix} - " . config('seo.site_name');
 
-        return mb_strlen($full) <= config('seo.meta_title_max') ? $full : $this->clipTitle($title);
+        if (mb_strlen($full) <= config('seo.meta_title_max')) {
+            return $full;
+        }
+
+        return $this->cutAtWord($this->clean($title), config('seo.meta_title_max') - mb_strlen($suffix)) . $suffix;
     }
 
     private function defaultImage(): string

@@ -59,6 +59,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const publisherItems = document.querySelectorAll('#publisherList .custom-checkbox');
     const showMoreBtn = document.getElementById('showMoreBtn');
 
+    // The box is only there when the list is longer than the 4 names shown.
+    if (!searchInput) return;
+
     searchInput.addEventListener('input', function () {
         const keyword = this.value.trim().toLowerCase();
         let matchCount = 0;
@@ -80,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Reset all hidden items if not filtered
             publisherItems.forEach((item, index) => {
                 if (index >= 4) {
-                    item.classList.add('d-none', !showMoreBtn.classList.contains('active'));
+                    item.classList.toggle('d-none', !(showMoreBtn && showMoreBtn.classList.contains('active')));
                 } else {
                     item.classList.remove('d-none');
                 }

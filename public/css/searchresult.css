@@ -280,20 +280,8 @@
     }
 }
 
-/* Result count next to a sidebar category / publisher (only those with
-   results are listed). Same look as by-category.css's `.category-item .badge`. */
-.facet-count {
-    display: inline-block;
-    background-color: var(--color-border-light, #f1f3f5);
-    color: var(--color-text-muted, #6c757d);
-    font-weight: 500;
-    font-size: 0.72rem;
-    line-height: 1.4;
-    padding: 0.1em 0.55em;
-    border-radius: 999px;
-    margin-inline-start: 0.4rem;
-}
-
+/* .facet-count itself is in by-category.css; in a category row the count
+   sits at the far end. */
 .category-item .facet-count {
     margin-inline-start: auto;
 }

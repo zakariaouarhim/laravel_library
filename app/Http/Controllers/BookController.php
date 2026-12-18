@@ -602,6 +602,13 @@ class BookController extends Controller
         // Start the query with category filter (via pivot)
         $query = Book::standardOnly()->whereHas('categories', fn($q) => $q->whereIn('book_category.category_id', $allCategoryIds));
 
+        // The sidebar offers only the publishers and languages this category
+        // has, with counts. They ignore the filters, so ticking one publisher
+        // doesn't hide the others. (Listing every publisher made each
+        // category page about 357 KB of HTML.)
+        $publishingHouses = $this->searchService->publisherCounts($query);
+        $languages        = $this->searchService->languageCounts($query);
+
         // ✅ Apply publishing house filter
         if ($request->has('publishers')) {
             $query->whereIn('publishing_house_id', $request->input('publishers'));
@@ -620,29 +627,22 @@ class BookController extends Controller
             $query->where('price', '<=', $request->input('price_max'));
         }
 
-
-
-        // Additional data for the filters
-        $authors = Cache::remember('active_authors', 3600, fn() => Author::active()->get());
-        $publishingHouses = Cache::remember('active_publishers', 3600, fn() => PublishingHouse::active()->get());
-
-        switch ($request->input('sort')) {
-            case 'newest':
-                $query->latest();
-                break;
-            case 'price_asc':
-                $query->orderBy('price', 'asc');
-                break;
-            case 'price_desc':
-                $query->orderBy('price', 'desc');
-                break;
-            case 'title':
-                $query->orderBy('title', 'asc');
-                break;
-        }
+        // Every order ends on the id, so a book never shows on two pages
+        // (most books share a price). With no sort, oldest first: the order
+        // the store has always listed, made explicit.
+        match ($request->input('sort')) {
+            'newest'     => $query->latest()->orderByDesc('books.id'),
+            'price_asc'  => $query->orderBy('price')->orderBy('books.id'),
+            'price_desc' => $query->orderByDesc('price')->orderBy('books.id'),
+            'title'      => $query->orderBy('title')->orderBy('books.id'),
+            default      => $query->orderBy('books.id'),
+        };
 
         // Final result with pagination
         $books = $query->with(['primaryAuthor', 'publishingHouse', 'bundles:id,title,price,image'])->paginate(12)->appends($request->query());
+
+        // A page past the last one is a 404, not an empty page.
+        abort_if($books->currentPage() > $books->lastPage(), 404);
 
         // Sidebar: sibling/child categories with books, ordered by book count, then name
         if ($category->children->count() > 0) {
@@ -659,8 +659,12 @@ class BookController extends Controller
             ? $sidebarSource->orderByDesc('books_count')->orderBy('name')->get()
             : collect();
 
-        $seo = app(\App\Services\Seo\MetaBuilder::class)->forCategory($category, $books->total(), collect($books->items()));
-        if ($books->currentPage() > 1 || $request->hasAny(['publishers', 'language', 'price_min', 'price_max', 'sort'])) {
+        // Page 2 onwards lists other books, so Google may index it under its
+        // own canonical (forCategory). Filtered or sorted views are the same
+        // books again: kept out of the index, pointing at page 1.
+        $seo = app(\App\Services\Seo\MetaBuilder::class)
+            ->forCategory($category, $books->total(), collect($books->items()), $books->currentPage());
+        if ($request->hasAny(['publishers', 'language', 'price_min', 'price_max', 'sort'])) {
             $seo['robots']    = 'noindex,follow';
             $seo['canonical'] = route('by-category', $category);
         }
@@ -676,15 +680,15 @@ class BookController extends Controller
         $trail[] = ['label' => $category->name];
 
         $schemas = [
-            'collection'  => $schemaBuilder->forCategory($category, collect($books->items())),
+            'collection'  => $schemaBuilder->forCategory($category, collect($books->items()), $seo['canonical']),
             'breadcrumbs' => $schemaBuilder->forBreadcrumbs($trail),
         ];
 
         return view('by-category', compact(
             'books',
             'category',
-            'authors',
             'publishingHouses',
+            'languages',
             'displayCategories',
             'seo',
             'schemas'

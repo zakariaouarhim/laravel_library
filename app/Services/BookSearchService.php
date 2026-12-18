@@ -202,22 +202,51 @@ class BookSearchService
             $categories[(int) $id] = (int) $n;
         }
 
-        // select() replaces the id column the subquery above selects.
-        $byPublisher = (clone $bookIds)
+        return ['categories' => $categories, 'publishers' => $this->publisherCounts($bookIds)];
+    }
+
+    /**
+     * The publishers of $books, most books first, each with its `books_count`.
+     * $books is any query over books; its select and order are replaced on a
+     * copy, so the caller's query is not changed.
+     */
+    public function publisherCounts(Builder $books): Collection
+    {
+        $counts = (clone $books)
+            ->reorder()
             ->select('publishing_house_id', DB::raw('COUNT(*) AS n'))
             ->whereNotNull('publishing_house_id')
             ->groupBy('publishing_house_id')
             ->toBase()
             ->pluck('n', 'publishing_house_id');
 
-        $publishers = PublishingHouse::active()
-            ->whereIn('id', $byPublisher->keys())
+        return PublishingHouse::active()
+            ->whereIn('id', $counts->keys())
             ->get(['id', 'name'])
-            ->each(fn($p) => $p->books_count = (int) $byPublisher[$p->id])
+            ->each(fn($p) => $p->books_count = (int) $counts[$p->id])
             ->sort(fn($a, $b) => [$b->books_count, $a->name] <=> [$a->books_count, $b->name])
             ->values();
+    }
 
-        return ['categories' => $categories, 'publishers' => $publishers];
+    /**
+     * The languages of $books with their counts, in Book::LANGUAGES order:
+     * ['arabic' => 120, 'english' => 3]. $books as in publisherCounts().
+     *
+     * @return array<string,int>
+     */
+    public function languageCounts(Builder $books): array
+    {
+        $counts = (clone $books)
+            ->reorder()
+            ->select('language', DB::raw('COUNT(*) AS n'))
+            ->groupBy('language')
+            ->toBase()
+            ->pluck('n', 'language');
+
+        return collect(Book::LANGUAGES)
+            ->filter(fn($language) => isset($counts[$language]))
+            ->mapWithKeys(fn($language) => [$language => (int) $counts[$language]])
+            ->all();
     }
 
     /**
