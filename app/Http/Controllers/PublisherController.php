@@ -140,8 +140,13 @@ class PublisherController extends Controller
         $schemas = [
             'organization' => $schemaBuilder->forPublisher($publisher),
             'breadcrumbs'  => $schemaBuilder->forBreadcrumbs($trail),
+            // Named, so it is emitted with its @context (Google skips it without).
             'itemList'     => $books->count() > 0
-                ? $schemaBuilder->forItemList(collect($books->items()), ($books->currentPage() - 1) * $books->perPage() + 1)
+                ? $schemaBuilder->forItemList(
+                    collect($books->items()),
+                    ($books->currentPage() - 1) * $books->perPage() + 1,
+                    "إصدارات {$publisher->name}"
+                )
                 : null,
         ];
 

@@ -23,6 +23,13 @@ use Illuminate\Support\Str;
  */
 class SchemaBuilder
 {
+    /** The fragment that ends each type's @id (see entityId()). */
+    private const ID_FRAGMENTS = [
+        'Person'       => 'person',
+        'Organization' => 'organization',
+        'BookSeries'   => 'series',
+    ];
+
     public function forBook(Book $book): array
     {
         $approvedReviews = $book->relationLoaded('reviewsWithUsers')
@@ -51,9 +58,11 @@ class SchemaBuilder
             ]))
             ->all();
 
-        $authorName    = $book->primaryAuthor?->name ?? $book->author_name ?? null;
-        $publisherName = $book->publishingHouse?->name ?? $book->publishing_house_name ?? null;
-        $brandName     = $publisherName ?: config('seo.organization.name');
+        // The records themselves, not the author_name / publishing_house_name
+        // accessors: those return "Unknown Author" / "Unknown Publisher" when
+        // there is no record, which is not a name to give Google.
+        $publisher     = $book->publishingHouse;
+        $publisherPage = $publisher?->publicPage();
         $currency      = 'MAD';
 
         $schema = [
@@ -68,9 +77,20 @@ class SchemaBuilder
             // schema.org wants a language code ("ar"), not our internal "arabic".
             'inLanguage'  => APIService::isoLanguageCode($book->language),
             'numberOfPages' => $book->page_num ? (int) $book->page_num : null,
-            'author'    => $authorName ? ['@type' => 'Person', 'name' => $authorName] : null,
-            'publisher' => $publisherName ? ['@type' => 'Organization', 'name' => $publisherName] : null,
-            'brand'     => ['@type' => 'Brand', 'name' => $brandName],
+            // Author, publisher and series carry the url and @id of the pages
+            // this one links to, so Google ties the book to those pages.
+            'author'    => $this->authorRef($book->primaryAuthor),
+            'publisher' => $this->entityRef(
+                'Organization',
+                $publisher?->name,
+                $publisherPage ? route('publisher.show', $publisherPage) : null
+            ),
+            // Only a volume is part of the series: a bundle is the whole set,
+            // and the series page lists volumes only (Series::books()).
+            'isPartOf'  => $book->series && !$book->isBundle()
+                ? $this->entityRef('BookSeries', $book->series->name, route('series.show', $book->series))
+                : null,
+            'brand'     => $publisher ? ['@type' => 'Brand', 'name' => $publisher->name] : null,
             'offers' => [
                 '@type'                  => 'Offer',
                 'price'                  => $book->price,
@@ -97,11 +117,14 @@ class SchemaBuilder
 
     public function forAuthor(Author $author): array
     {
+        $url = route('author.show', $author);
+
         return $this->stripNulls([
             '@context'    => 'https://schema.org',
             '@type'       => 'Person',
+            '@id'         => $this->entityId('Person', $url),
             'name'        => $author->name,
-            'url'         => route('author.show', $author),
+            'url'         => $url,
             'image'       => $author->profile_image
                 ? asset('storage/' . $author->profile_image)
                 : null,
@@ -127,11 +150,14 @@ class SchemaBuilder
             ])
             : null;
 
+        $url = route('publisher.show', $publisher);
+
         return $this->stripNulls([
             '@context'    => 'https://schema.org',
             '@type'       => 'Organization',
+            '@id'         => $this->entityId('Organization', $url),
             'name'        => $publisher->name,
-            'url'         => route('publisher.show', $publisher),
+            'url'         => $url,
             'logo'        => $publisher->logo ? asset($publisher->logo) : null,
             'foundingDate' => $publisher->founded_year ? (string) $publisher->founded_year : null,
             'address'     => $address,
@@ -164,15 +190,16 @@ class SchemaBuilder
      */
     public function forSeries(Series $series, $books): array
     {
+        $url = route('series.show', $series);
+
         return $this->stripNulls([
             '@context'      => 'https://schema.org',
             '@type'         => 'BookSeries',
+            '@id'           => $this->entityId('BookSeries', $url),
             'name'          => $series->name,
-            'url'           => route('series.show', $series),
+            'url'           => $url,
             'image'         => $series->cover_image ? asset('storage/' . $series->cover_image) : null,
-            'author'        => $series->author
-                ? ['@type' => 'Person', 'name' => $series->author->name]
-                : null,
+            'author'        => $this->authorRef($series->author),
             'numberOfItems' => $series->total_volumes ?: null,
             'description'   => $series->description
                 ? Str::limit(strip_tags($series->description), 300)
@@ -394,6 +421,46 @@ class SchemaBuilder
             'returnMethod'         => 'https://schema.org/' . $get('return_method', 'ReturnByMail'),
             'returnFees'           => 'https://schema.org/' . $get('return_fees', 'ReturnFeesCustomerResponsibility'),
         ];
+    }
+
+    /**
+     * The @id of an author, publisher or series: its page URL plus a fragment
+     * naming the type. Its own page and every page that mentions it use the
+     * same @id, so Google reads them as one person, publisher or series.
+     */
+    private function entityId(string $type, string $url): string
+    {
+        return $url . '#' . self::ID_FRAGMENTS[$type];
+    }
+
+    /**
+     * A mention of an author, publisher or series: its name, plus its page's
+     * url and @id when it has a page. Null when there is no name.
+     */
+    private function entityRef(string $type, ?string $name, ?string $url): ?array
+    {
+        if (!$name) {
+            return null;
+        }
+
+        return $this->stripNulls([
+            '@type' => $type,
+            '@id'   => $url ? $this->entityId($type, $url) : null,
+            'name'  => $name,
+            'url'   => $url,
+        ]);
+    }
+
+    /**
+     * An author as credited (the name the page shows), linked to the page
+     * the visible link lands on: the root author's page for a merged
+     * duplicate, none when that link would 404.
+     */
+    private function authorRef(?Author $author): ?array
+    {
+        $page = $author?->publicPage();
+
+        return $this->entityRef('Person', $author?->name, $page ? route('author.show', $page) : null);
     }
 
     /**

@@ -1396,3 +1396,41 @@ publishers (روايات 357 KB HTML) while a category has a median of 3; 158 of
 - HTML: روايات 358 → 184 KB (91 publishers, Arabic 455 / English 1),
   الاندلس 335 → 91 KB (3 publishers, no language filter). Search page
   sidebar unchanged. by-category.js served with ?v=. laravel.log not written.
+
+# SEO row 7: connect books to their author, publisher and series (2026-12-18)
+No visible change: the structured data names, with their URL and an @id,
+the same author, publisher and series pages the book page already links.
+- [x] Author::publicPage() / PublishingHouse::publicPage(): the row whose
+      page a link lands on, after each controller's publicShow rules
+      (inactive 404s, alias 301s to an active root); null when none.
+- [x] Book JSON-LD: author Person and publisher Organization get url + @id
+      (url#person, url#organization) when they have a page, name only
+      otherwise; new isPartOf BookSeries (url#series) for books in a series.
+- [x] Author, publisher, series pages: the same @id on their Person /
+      Organization / BookSeries; the series' author gets url + @id.
+- [x] Author and publisher pages: their book ItemList gets a name
+      ("كتب {author}" / "إصدارات {publisher}") and so its @context.
+- [x] No eager load: the root is read only for a merged row (one query, 48
+      books), where eager-loading would add a query to every book page.
+- [x] Found while checking: the book JSON-LD fell back to the accessors'
+      "Unknown Author" (11 items, 8 of them accessories) and "Unknown
+      Publisher" (also as brand, 180 items). Now left out when there is no
+      record.
+- [x] Tests (unsaved models): links and @ids, merged author → root, inactive
+      → name only, series; full suite; local JSON-LD on book, author,
+      publisher, series pages.
+- [ ] Deploy; live JSON-LD check; laravel.log.
+## Review (local)
+- New SchemaBuilderTest (8): book → author/publisher/series url + @id; the
+  same @id on each entity's own page; merged author keeps its credited name
+  and links the root; inactive author / alias of an inactive root / inactive
+  alias; publisher alias (active or not) → active root, inactive → name only;
+  no record → no author, publisher, brand, no "Unknown"; a bundle is not
+  isPartOf; named ItemList has @context. Full suite 50/50.
+- Local pages: أرض زيكولا points at the @ids the author, publisher and
+  series pages carry; author and publisher book lists now have @context and
+  a name; series author linked; reading lamp no longer names "Unknown
+  Author" / "Unknown Publisher". laravel.log not written.
+- Not code: production has a publisher row literally named "Unknown
+  Publisher" (id 256, active, 14 books), shown and linked on those book
+  pages. Data cleanup (row 12): give the 14 books their real publisher.

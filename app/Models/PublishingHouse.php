@@ -99,6 +99,26 @@ class PublishingHouse extends Model
         return $this->canonical ?? $this;
     }
 
+    /**
+     * The house whose page a link to this row lands on, or null when the
+     * link would 404. Mirrors PublisherController::publicShow: an alias 301s
+     * to its root when the root is active, otherwise the row shows its own
+     * page if it is active. Structured data links here, so it never points
+     * at a redirect or a 404.
+     */
+    public function publicPage(): ?PublishingHouse
+    {
+        if ($this->trashed()) {
+            return null;
+        }
+
+        if ($this->isAlias() && $this->canonical?->status === 'active') {
+            return $this->canonical;
+        }
+
+        return $this->status === 'active' ? $this : null;
+    }
+
     /** The other names this house is known by (its alias rows' names). */
     public function aliasNames()
     {

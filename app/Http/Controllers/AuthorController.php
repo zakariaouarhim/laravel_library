@@ -186,8 +186,13 @@ class AuthorController extends Controller
             'person'      => $schemaBuilder->forAuthor($author),
             'breadcrumbs' => $schemaBuilder->forBreadcrumbs($trail),
             // Only emit ItemList when there are primary books on the current page.
+            // Named, so it is emitted with its @context (Google skips it without).
             'itemList'    => $primaryBooks->count() > 0
-                ? $schemaBuilder->forItemList(collect($primaryBooks->items()), ($primaryBooks->currentPage() - 1) * $primaryBooks->perPage() + 1)
+                ? $schemaBuilder->forItemList(
+                    collect($primaryBooks->items()),
+                    ($primaryBooks->currentPage() - 1) * $primaryBooks->perPage() + 1,
+                    "كتب {$author->name}"
+                )
                 : null,
         ];
 

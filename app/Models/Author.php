@@ -122,6 +122,26 @@ class Author extends Model
         return $this->canonical ?? $this;
     }
 
+    /**
+     * The author whose page a link to this row lands on, or null when the
+     * link would 404. Mirrors AuthorController::publicShow: an inactive row
+     * has no page, an alias 301s to its root when the root is active, and
+     * otherwise shows its own page. Structured data links here, so it never
+     * points at a redirect or a 404.
+     */
+    public function publicPage(): ?Author
+    {
+        if ($this->status !== 'active' || $this->trashed()) {
+            return null;
+        }
+
+        if ($this->isAlias() && $this->canonical?->status === 'active') {
+            return $this->canonical;
+        }
+
+        return $this;
+    }
+
     // All author ids in this row's group (root + its aliases).
     public function groupIds()
     {
