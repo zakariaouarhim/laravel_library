@@ -1532,3 +1532,40 @@ empty author or publisher line.
   publisher; books keep theirs (أرض زيكولا: عمرو عبد الحميد, عصير الكتب).
 - The admin has meanwhile given أسرار التسويق الرقمي its author (إبراهيم
   العبود). laravel.log not written.
+
+# SEO row 12, step 1: retire the "Unknown Publisher" placeholder (2026-12-18)
+Root cause: the admin edit form prefills the author and publisher boxes from
+the author_name / publishing_house_name accessors, which return "Unknown
+Author" / "Unknown Publisher" without a record. Saving then runs
+findOrCreatePublishingHouse("Unknown Publisher"): a real publisher of that
+name (id 256 on production) now holds 14 books, with a public page and
+"Unknown Publisher" as publisher and brand in their structured data. 98 live
+books have no publisher, so every edit of one adds to it.
+- [x] Book::UNKNOWN_AUTHOR / UNKNOWN_PUBLISHER constants, used by the accessors.
+- [x] AdminBookController::getProductById (the JSON all three edit forms
+      load) sends the real names, or null without a record.
+- [x] BookAdminService::findOrCreatePublishingHouse: the placeholder is no
+      publisher (null). UpdateBookRequest: "Unknown Author" is refused as an
+      author (required field, so an error instead of a new author record).
+- [x] View modal: author falls back to "-" (DashboardProduct.js, ?v= busted).
+- [x] Tests: guard and request rule (no DB), endpoint JSON (reads dev DB).
+- [x] Edit form: the publisher box is no longer `required` in the HTML (the
+      server allows none); the placeholder used to fill it, so an empty box
+      would now block saving the 112 books without a publisher. The create
+      form keeps it.
+- [ ] Data (local rehearsal, then production, after deploy): unlink the
+      books from the placeholder with Eloquent updates (observer clears
+      BookCache, Scout reindexes), then soft-delete the record with the
+      admin destroy rules (no books, no aliases), forget the sitemap cache.
+## Review (local)
+- tests/Unit/PlaceholderNamesTest: 3 tests, all fail on the old code (the
+  guard found record 256, the rule passed "Unknown Author", the JSON sent
+  "Unknown Author"), pass on the new. Suite 56/56; all views compile.
+- Data rehearsal on the dev DB: 26 books unlinked from record 256 (one of
+  them trashed), record soft-deleted, sitemap cache forgotten; no second
+  "unknown" record. Book pages (أماريتا, أرض زيكولا, وادي الذئاب المنسية):
+  "Unknown Publisher" x4 -> x0, JSON-LD publisher and brand gone;
+  /ناشر/unknown-publisher 200 -> 404; sitemap: 0 mentions.
+- Throwaway admin check (deleted): product page 200 with
+  DashboardProduct.js?v=; /admin/products/api/733 sends publisher null and
+  the real author, 906 both real names. laravel.log not written.

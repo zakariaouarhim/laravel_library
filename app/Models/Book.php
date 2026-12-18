@@ -27,6 +27,14 @@ class Book extends Model
         'spanish' => 'الإسبانية',
         'german'  => 'الألمانية',
     ];
+
+    // What the author_name / publishing_house_name accessors return for a
+    // book with no author or publisher record. Display text, never a name:
+    // the admin edit form once saved it back, which made a publisher called
+    // "Unknown Publisher" (BookAdminService and UpdateBookRequest refuse it).
+    public const UNKNOWN_AUTHOR    = 'Unknown Author';
+    public const UNKNOWN_PUBLISHER = 'Unknown Publisher';
+
     // Define fillable attributes
     protected $appends = ['author_name', 'publishing_house_name'];
 
@@ -376,7 +384,7 @@ class Book extends Model
     {
         // Fast path: relationship already eager-loaded (zero queries)
         if ($this->relationLoaded('primaryAuthor')) {
-            return $this->primaryAuthor?->name ?? 'Unknown Author';
+            return $this->primaryAuthor?->name ?? self::UNKNOWN_AUTHOR;
         }
 
         // Fallback: lazy-load (for toSearchableArray, enrichment service)
@@ -385,15 +393,15 @@ class Book extends Model
         }
 
         $primaryAuthor = $this->authors()->wherePivot('author_type', 'primary')->first();
-        return $primaryAuthor?->name ?? 'Unknown Author';
+        return $primaryAuthor?->name ?? self::UNKNOWN_AUTHOR;
     }
 
     public function getPublishingHouseNameAttribute()
     {
         if ($this->relationLoaded('publishingHouse')) {
-            return $this->publishingHouse?->name ?? 'Unknown Publisher';
+            return $this->publishingHouse?->name ?? self::UNKNOWN_PUBLISHER;
         }
-        return $this->publishingHouse?->name ?? 'Unknown Publisher';
+        return $this->publishingHouse?->name ?? self::UNKNOWN_PUBLISHER;
     }
 
     // Scope for books with low stock

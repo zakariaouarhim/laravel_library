@@ -41,7 +41,7 @@
                             <h4 style="color: #2c3e50; font-weight: 700; margin-bottom: 1rem;">${product.title}</h4>
                             <div style="margin-bottom: 1rem;">
                                 <label style="color: #667eea; font-weight: 600; font-size: 0.9rem;">المؤلف</label>
-                                <p style="color: #2c3e50; margin: 0.5rem 0 0;">${product.author_name}</p>
+                                <p style="color: #2c3e50; margin: 0.5rem 0 0;">${product.author_name || '-'}</p>
                             </div>
                             <div style="margin-bottom: 1rem;">
                                 <label style="color: #667eea; font-weight: 600; font-size: 0.9rem;">السعر</label>

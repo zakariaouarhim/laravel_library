@@ -546,7 +546,9 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">دار النشر</label>
-                                    <input type="text" class="form-control" id="editProductPublishingHouse" name="publishing_house" required autocomplete="off">
+                                    {{-- Optional (the server allows none): a book without a publisher
+                                         gets an empty box, no longer the "Unknown Publisher" placeholder. --}}
+                                    <input type="text" class="form-control" id="editProductPublishingHouse" name="publishing_house" autocomplete="off">
                                     <input type="hidden" name="publishing_house_id" id="editProductPublishingHouse_id">
                                     <small class="text-muted small d-block" id="editProductPublishingHouse_hint"></small>
                                 </div>
@@ -696,7 +698,7 @@
     </style>
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" defer></script>
-    <script src="{{ asset('js/DashboardProduct.js') }}" defer></script>
+    <script src="{{ asset('js/DashboardProduct.js') }}?v={{ filemtime(public_path('js/DashboardProduct.js')) }}" defer></script>
     <script src="{{ asset('js/admin-book-gallery.js') }}" defer></script>
     <script>
     // Multi-category checkbox/radio logic
@@ -1059,14 +1061,16 @@
             const product = res.data || res;
             document.getElementById('productId').value = product.id;
             document.getElementById('editProductName').value = product.title;
-            document.getElementById('editAuthor').value = product.author_name;
+            // Empty, not a placeholder, without an author or publisher: the
+            // endpoint sends null so a save never stores "Unknown ..." as a name.
+            document.getElementById('editAuthor').value = product.author_name || '';
             document.getElementById('editAuthor_id').value = product.author_id || '';
             document.getElementById('editProductDescription').value = product.description;
             document.getElementById('editProductPrice').value = product.price;
             document.getElementById('editProductPageNum').value = product.page_num;
             document.getElementById('editProductLanguage').value = product.language;
             document.getElementById('editProductISBN').value = product.isbn;
-            document.getElementById('editProductPublishingHouse').value = product.publishing_house_name;
+            document.getElementById('editProductPublishingHouse').value = product.publishing_house_name || '';
             document.getElementById('editProductPublishingHouse_id').value = product.publishing_house_id || '';
             document.getElementById('editProductQuantity').value = product.quantity;
             document.getElementById('editSeriesId').value = product.series_id || '';

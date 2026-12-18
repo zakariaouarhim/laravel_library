@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Book;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateBookRequest extends FormRequest
 {
@@ -19,7 +21,9 @@ class UpdateBookRequest extends FormRequest
             'title'               => 'required|string|max:255',
             'description'         => 'required|string',
             'price'               => 'required|numeric|min:0',
-            'author'              => 'required|string|max:255',
+            // The placeholder a book with no author shows is not an author:
+            // saving it would create one called "Unknown Author".
+            'author'              => ['required', 'string', 'max:255', Rule::notIn([Book::UNKNOWN_AUTHOR])],
             'author_id'           => 'nullable|integer|exists:authors,id',
             'page_num'            => 'nullable|integer|min:1',
             'language'            => 'nullable|string|max:100',
@@ -52,6 +56,7 @@ class UpdateBookRequest extends FormRequest
     {
         return [
             'isbn.unique' => 'هذا الرقم الدولي (ISBN) مستخدم بالفعل لكتاب آخر',
+            'author.not_in' => 'اكتب اسم المؤلف الحقيقي',
         ];
     }
 }

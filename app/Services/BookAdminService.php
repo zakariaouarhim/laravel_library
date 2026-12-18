@@ -81,11 +81,15 @@ class BookAdminService
     /**
      * Find a publishing house by name or create a new one.
      * Returns the ID or null if name is empty.
+     *
+     * The placeholder publishing_house_name shows for a book with no publisher
+     * is not a name: saved back from an edit form, it made a publisher called
+     * "Unknown Publisher". It means no publisher.
      */
     public function findOrCreatePublishingHouse(?string $name): ?int
     {
         $name = trim($name ?? '');
-        if (empty($name)) {
+        if (empty($name) || strcasecmp($name, Book::UNKNOWN_PUBLISHER) === 0) {
             return null;
         }
 

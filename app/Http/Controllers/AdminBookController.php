@@ -91,9 +91,17 @@ class AdminBookController extends Controller
             $product = Book::with(['category', 'primaryAuthor', 'publishingHouse', 'series'])->find($id);
 
             if ($product) {
+                // The edit forms fill the author and publisher boxes from these
+                // two fields. Without a record the accessors give the
+                // placeholders "Unknown Author" / "Unknown Publisher", which a
+                // save then stored as a real author or publisher: send null.
+                $data = $product->toArray();
+                $data['author_name']           = $product->primaryAuthor?->name;
+                $data['publishing_house_name'] = $product->publishingHouse?->name;
+
                 return response()->json([
                     'success' => true,
-                    'data' => $product
+                    'data' => $data
                 ]);
             } else {
                 return response()->json([
