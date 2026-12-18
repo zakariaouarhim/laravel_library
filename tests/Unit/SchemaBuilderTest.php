@@ -192,6 +192,32 @@ class SchemaBuilderTest extends TestCase
         $this->assertArrayHasKey('isPartOf', $this->schema->forBook($this->book(null, null, $series)));
     }
 
+    public function test_an_accessory_is_a_plain_product(): void
+    {
+        // Even with every book field filled in.
+        $lamp = $this->book($this->author(1, 'كاتب'), $this->publisher(2, 'دار'), $this->series(3, 'سلسلة'));
+        $lamp->forceFill(['title' => 'مصباح قراءة', 'type' => 'accessory', 'isbn' => '9789776382398', 'page_num' => 10]);
+
+        $ld = $this->schema->forBook($lamp);
+
+        $this->assertSame('Product', $ld['@type']);
+        foreach (['isbn', 'inLanguage', 'numberOfPages', 'author', 'publisher', 'isPartOf'] as $bookOnly) {
+            $this->assertArrayNotHasKey($bookOnly, $ld);
+        }
+        $this->assertSame('مصباح قراءة', $ld['name']);
+        $this->assertSame(route('moredetail2.page', $lamp), $ld['url']);
+        $this->assertSame('Offer', $ld['offers']['@type']);
+
+        // A book keeps both types and its book properties.
+        $book = $this->book(null, null);
+        $book->forceFill(['type' => 'book', 'isbn' => '9789776382398', 'page_num' => 10]);
+        $ld = $this->schema->forBook($book);
+        $this->assertSame(['Book', 'Product'], $ld['@type']);
+        $this->assertSame('ar', $ld['inLanguage']);
+        $this->assertSame('9789776382398', $ld['isbn']);
+        $this->assertSame(10, $ld['numberOfPages']);
+    }
+
     public function test_named_item_list_is_a_standalone_block(): void
     {
         $list = $this->schema->forItemList(collect([$this->book(null, null)]), 13, 'كتب عمرو عبد الحميد');

@@ -9,6 +9,7 @@ use App\Models\PublishingHouse;
 use App\Models\Series;
 use App\Services\APIService;
 use App\Support\DescriptionText;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -111,6 +112,14 @@ class SchemaBuilder
             ] : null,
             'review' => !empty($reviewObjects) ? $reviewObjects : null,
         ];
+
+        // An accessory (reading lamp, bookmark) shares the book page but is a
+        // plain Product: typing it Book, with a language or an author, would
+        // describe it as something it is not.
+        if ($book->type === 'accessory') {
+            $schema['@type'] = 'Product';
+            $schema = Arr::except($schema, ['isbn', 'inLanguage', 'numberOfPages', 'author', 'publisher', 'isPartOf']);
+        }
 
         return $this->stripNulls($schema);
     }

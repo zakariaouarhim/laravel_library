@@ -1445,3 +1445,20 @@ the same author, publisher and series pages the book page already links.
   books, every series book, 60 random books) return 200 with no redirect;
   no author or publisher mention without its url across all books.
 - laravel.log not written since 2026-12-17.
+
+# SEO: accessories described as plain products (2026-12-18)
+The 8 accessories (reading lamps, bookmarks, page holder) use the book page,
+whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
+- [x] SchemaBuilder::forBook: type=accessory → @type Product, without the
+      book properties (isbn, inLanguage, numberOfPages, author, publisher,
+      isPartOf). Name, url, image, description, offers, reviews unchanged.
+- [x] Tests: accessory is a Product with none of them; a book unchanged.
+- [ ] Local lamp page; deploy; live check on the 8 accessories and a book.
+## Review (local)
+- SchemaBuilderTest +1: an accessory with every book field filled in is a
+  plain Product without them, keeps name, url, offers; a book keeps
+  ["Book", "Product"], inLanguage, isbn, numberOfPages. Full suite 51/51.
+- Local: reading lamp → "@type": "Product" with name, url, image,
+  description, offers only; أرض زيكولا unchanged.
+- Not changed (visible, separate): the book page shows "اللغة العربية" on
+  accessories, and the page-count rows even when there is no page count.
