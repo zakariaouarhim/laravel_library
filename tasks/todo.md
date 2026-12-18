@@ -1722,3 +1722,41 @@ ordered = order_details, most searched = search_queries).
   schema description. ?sort=newest (noindex) shows it. أدب أسيوي: generated
   meta again, no intro. Phone (390 px, live CSS): no sideways scroll, panels
   as local. laravel.log not written.
+
+# SEO row 13: category intro texts, next eight (2026-12-18)
+Data only, no code change: the page-1 intro from commit 2d1ea50. Texts
+approved by the user: أدب عالمي 379, تطوير الذات 3, الصحة النفسية 44,
+تطوير مهارات وتطوير الذات 45, رعب وغموض 33, رومانسي 30, إثارة نفسية 108,
+جريمة وتشويق 31 (5 paragraphs each, 150-206 words).
+- [x] Every «title» checked on production: an active, in-stock book in that
+      category or its children, or a category/series name. One exception,
+      kept as a series fact: «مئة وتسعة 109» (#1576) is not in إثارة نفسية.
+- [x] Claims from the data (most ordered = order_details, most searched =
+      search_queries) or from well-known facts about the book or author.
+- [x] Books with 3+ copies preferred; the user was told which named books
+      are down to 1-2 copies (edit the sentence in the admin when one sells
+      out and is not restocked).
+## Deploy (2026-12-18, tinker as www-data)
+- Guard: 8 texts; slug, trimmed name and id match; intro empty; no CR.
+  meta_description was null on all eight (printed before saving). Saved in one transaction with
+  Eloquent; read back: 5 paragraphs each, text identical. 12 categories
+  now have an intro.
+- Live, all eight: lead above the books, «عن قسم ...» with 4 paragraphs
+  below (order lead < grid < lower), all 5 paragraphs present in full;
+  CollectionPage description = lead; meta description still the generated
+  line. ?page=2: no intro, no schema description. laravel.log not written
+  (164,966 lines, 2,520 production.ERROR before and after).
+## Found, not fixed (the user's data)
+- Duplicate products: «الجريمة والعقاب» #20 (0 copies) and #714, «البؤساء»
+  #1223 (0) and #1346, «ينتهي معنا» (0) beside «IT ENDS WITH US» (Arabic
+  edition); also الأمير, الغريب, فن الحرب, 1984 and some English titles.
+- #1576 missing from إثارة نفسية and رعب وغموض, where volumes 1 and 2 are.
+- Misfiled under أدب عالمي: أدب عربي holds Shafak, «كبرياء وهوى», «الشيخ
+  والبحر», «عاصفة السيوف» and a self-help book; أدب يوناني «سبوتنيك
+  الحبيبة»; أدب إنجليزي «البطء»; أدب ياباني a Korean novel.
+- Typos: «كشف المغلاطات المنطقية»; «سٹوکھولم» in Urdu letters.
+- Author variants: روبرت غرين/جرين, أنتوني هورويتز/هورويتس, أسامة
+  المسلم/مسلم, توماس إريكسون/اريكسون.
+- Searched with no result: Agatha Christie (23+ in a year).
+## Next
+- Batch 3: English/French categories, written in their own language.
