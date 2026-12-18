@@ -1319,7 +1319,7 @@ quoted blurbs, subtitles), 17 descriptions, no hard-wrapped text.
       Book description uses plain() (it sends raw Markdown today).
 - [x] Rewrite service: drop a heading line the model puts on top, so the
       label headings cannot come back.
-- [ ] Data: remove the 12 label headings on production, via Eloquent save()
+- [x] Data: remove the 12 label headings on production, via Eloquent save()
       (observer clears the cache, Scout reindexes); back up the 12 rows first.
 - [x] Tests for DescriptionText; full suite; local screenshots before/after;
       live check after deploy.
@@ -1335,3 +1335,13 @@ quoted blurbs, subtitles), 17 descriptions, no hard-wrapped text.
   (was one right-aligned block with "**.today"); الجريمة والعقاب shows its
   title/author lines in bold above the paragraphs; God of Malice italic.
 - The 12 label headings: removing the first line leaves prose in each.
+## Deploy (2026-12-18, commit ca5be1d) and data fix
+- Deployed (config/route/view cache, php8.2-fpm reload). The 12 label
+  headings removed via Eloquent save(); backup of the 12 rows before the
+  change: storage/app/backups/description-label-headings-2026-12-18.json on
+  the VPS. None left; the search index has the new text (book 269 checked).
+- Live check, 11 book pages: 200, paragraphs/lists/bold/italic, English and
+  French left to right, no "#", "**", "---" or "Rewritten Description"
+  visible; JSON-LD and meta descriptions plain. laravel.log not written.
+- Data note: books 1299 (The Daisy Chain Flower Shop) and 1300 are tagged
+  English but have Arabic descriptions; check their language in admin.
