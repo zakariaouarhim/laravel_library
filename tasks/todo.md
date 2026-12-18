@@ -1371,7 +1371,7 @@ publishers (روايات 357 KB HTML) while a category has a median of 3; 158 of
       (both pages load it); by-category.js gets ?v= and a null guard.
 - [x] Tests (MetaBuilder page titles, facets); full suite; local pages:
       canonical/robots/title on page 1, 2, filtered, sorted; 404; HTML size.
-- [ ] Deploy; live check of the same; laravel.log.
+- [x] Deploy; live check of the same; laravel.log.
 ## Review (local)
 - Tests: MetaBuilderTest +2 (page 2/3 titles in the three trees, own
   canonical; page number kept when a long name is clipped and after an admin
@@ -1387,3 +1387,12 @@ publishers (روايات 357 KB HTML) while a category has a median of 3; 158 of
   4; languages with counts, hidden for a one-language category, kept (with
   0) when ?language= picks one it doesn't have. Search page unchanged (all 5
   languages, search box with 14 publishers). No console errors.
+## Deploy (2026-12-18, commit b08c566)
+- Live: روايات page 2 and 38, French page 2, English Books page 17 indexable
+  with their own canonical and "صفحة N" / "Page N" titles; ?sort= stays
+  noindex + page 1; ?page=39 and ?page=99 of روايات → 404 (was an empty 200).
+- Same books on روايات page 2 and 38, English Books page 17 and a price-sorted
+  page as before the deploy.
+- HTML: روايات 358 → 184 KB (91 publishers, Arabic 455 / English 1),
+  الاندلس 335 → 91 KB (3 publishers, no language filter). Search page
+  sidebar unchanged. by-category.js served with ?v=. laravel.log not written.
