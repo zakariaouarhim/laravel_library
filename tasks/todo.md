@@ -1553,7 +1553,7 @@ books have no publisher, so every edit of one adds to it.
       server allows none); the placeholder used to fill it, so an empty box
       would now block saving the 112 books without a publisher. The create
       form keeps it.
-- [ ] Data (local rehearsal, then production, after deploy): unlink the
+- [x] Data (local rehearsal, then production, after deploy): unlink the
       books from the placeholder with Eloquent updates (observer clears
       BookCache, Scout reindexes), then soft-delete the record with the
       admin destroy rules (no books, no aliases), forget the sitemap cache.
@@ -1569,3 +1569,17 @@ books have no publisher, so every edit of one adds to it.
 - Throwaway admin check (deleted): product page 200 with
   DashboardProduct.js?v=; /admin/products/api/733 sends publisher null and
   the real author, 906 both real names. laravel.log not written.
+## Deploy (2026-12-18, commit 87dca21, caches + queue:restart + php-fpm reload)
+- Production data, after the deploy: record 256 "Unknown Publisher" had no
+  logo and no aliases; unlinked its 14 books (102 THROTTLED, 104 WRECKED,
+  105 REDEEMED, 180 The Mindfuck Series, 208 HAUNTING ADELINE 1, 714
+  الجريمة والعقاب, 723 معادلة المعجزات, 751 آرسس, 778 الزوج الأبدي, 804
+  رونالدو, 818 فندق المقبرة, 832 ألعاب الميراث, 885 اكستاسي 65 يوم, 963
+  Haunting Adeline 2), soft-deleted the record at 18:43:51 (restorable),
+  forgot the sitemap cache. Nobody followed it.
+- Live: the 14 book pages went from "Unknown Publisher" x6 and 4 links to
+  its page, to x0 and 0 links; JSON-LD publisher and brand gone.
+  /ناشر/unknown-publisher 404; sitemap 0 mentions. Suggestions: THROTTLED,
+  Haunting Adeline, الزوج الأبدي show no publisher. Meilisearch: the 14
+  docs have publisher null; jobs 0, failed 0; laravel.log not written.
+- For the admin: give the 14 books their real publisher (from the cover).
