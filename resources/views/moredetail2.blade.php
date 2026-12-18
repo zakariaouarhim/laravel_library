@@ -319,10 +319,18 @@
                     </div>
                     @endif
 
+                    @php
+                        // Language and page count describe a book, not an
+                        // accessory; a row with no value is not shown.
+                        $showLanguage = $book->type !== 'accessory' && $book->language;
+                        $showPages    = $book->type !== 'accessory' && $book->page_num;
+                    @endphp
+                    @if($showLanguage || $showPages || $book->publishingHouse || $book->series || $book->isbn)
                     <hr class="v2-divider">
 
                     <!-- Book Stats -->
                     <div class="v2-stats">
+                        @if($showLanguage)
                         <div class="v2-stat">
                             <i class="fas fa-globe-africa"></i>
                             <div>
@@ -330,6 +338,8 @@
                                 <span class="v2-stat-value">{{ \App\Models\Book::LANGUAGE_LABELS[$book->language] ?? $book->language }}</span>
                             </div>
                         </div>
+                        @endif
+                        @if($showPages)
                         <div class="v2-stat">
                             <i class="fas fa-book-open"></i>
                             <div>
@@ -337,6 +347,7 @@
                                 <span class="v2-stat-value">{{ $book->page_num }}</span>
                             </div>
                         </div>
+                        @endif
                         @if($book->publishingHouse)
                         <div class="v2-stat">
                             <i class="fas fa-building"></i>
@@ -365,6 +376,7 @@
                         </div>
                         @endif
                     </div>
+                    @endif
                 </div>
             </div>
 
@@ -401,8 +413,12 @@
                             <div class="v2-detail-row"><span>ISBN</span><span>{{ $book->isbn }}</span></div>
                             @endif
                             <div class="v2-detail-row"><span>تاريخ الإضافة</span><span>{{ $book->created_at->format('d / m / Y') }}</span></div>
+                            @if($showLanguage)
                             <div class="v2-detail-row"><span>اللغة</span><span>{{ \App\Models\Book::LANGUAGE_LABELS[$book->language] ?? $book->language }}</span></div>
+                            @endif
+                            @if($showPages)
                             <div class="v2-detail-row"><span>عدد الصفحات</span><span>{{ $book->page_num }}</span></div>
+                            @endif
                             @if($book->publishingHouse)
                             <div class="v2-detail-row"><span>دار النشر</span><a href="{{ route('publisher.show', $book->publishingHouse) }}" class="v2-stat-link">{{ $book->publishingHouse->name }}</a></div>
                             @endif

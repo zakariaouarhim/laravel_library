@@ -1466,3 +1466,16 @@ whose JSON-LD typed them ["Book", "Product"] with inLanguage "ar".
 - Live: all 8 accessories are "@type": "Product" with name, url, image,
   description, offers only; أرض زيكولا unchanged (Book + Product with its
   author, publisher, series links). laravel.log not written.
+
+# Product page: no book-only or empty rows (2026-12-18)
+- [x] moredetail2: language rows (stats + details) hidden on accessories;
+      page-count rows hidden on accessories and when there is no page count
+      (193 of 1,346 books on production showed an empty "الصفحات" box and
+      "عدد الصفحات" row); the stats strip and its divider are skipped when
+      nothing is left to show (the accessories).
+## Review (local)
+- Lamp: no stats strip or divider, details = date added only. A book with
+  no page count: language + ISBN, no empty pages box. أرض زيكولا: every row
+  as before. Screenshots checked; suite 51/51; laravel.log not written.
+- Next to propose: the page shows "Unknown Author" (with a pen icon and an
+  "عن الكاتب" tab) on the 11 items with no author, 8 of them accessories.
