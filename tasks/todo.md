@@ -1820,3 +1820,45 @@ size: خيال علمي 93 (33 of 36 in stock), in Arabic.
 - Searched with no result: "soumaya naaman guessous" (14).
 - The search log holds ~700 scanner probes (/etc/passwd 403 times): no
   results, but they skew the admin's search statistics.
+
+# SEO row 13: category intro, خيال علمي (2026-12-23)
+The 20th category: خيال علمي 93 (parent روايات), in Arabic, in place of
+Drama. 5 paragraphs, 232 words. Most of its books are fantasy, so the text
+introduces the science fiction and then says plainly that the section
+shares many books with «فانتازيا» and «خيال ومغامرة».
+- [x] Every «title» checked on production: in stock and in the category
+      (الحصن الرقمي 10, حقيقة الخديعة 5, مينتو 5, مئة وتسعة 109 3, أبابيل 9,
+      الزمهرير 10, دقات الشامو 10, أمواج أكما 9). Reference mentions:
+      «أرض زيكولا» (the author's best known book), «متلازمة فريجولي» parts 1
+      and 2 (in رعب وغموض, as the text says), «قواعد جارتين» as the series.
+- [x] Premises checked: «مينتو» (a rented body; the author's turn from
+      fantasy to science fiction) and «يوتوبيا» (2008, set in Egypt in 2023,
+      a walled community of the rich, Germinal, hunting a human) on the web.
+      A quote about «خوف» left out: not confirmed as the author's own words.
+- [x] With the user's approval, «يوتوبيا» #823 (only in the catch-all كتب
+      عربية) and the Arabic «1984» #5 (روايات كلاسيكية) were added to خيال
+      علمي as an extra, non-primary category, so paragraph 4 names books on
+      the page. Their category_id, breadcrumbs and canonical are unchanged.
+## Done on production (2026-12-23, tinker as www-data, no code change)
+- Guard: 1 text; slug, name, id; intro empty; no CR; books #5 and #823
+  matched by title, author, active, in stock, not already in the category.
+  One transaction: attach (is_primary false), save the intro,
+  BookCache::forget(5, 823) after commit. Read back: 5 paragraphs, text
+  identical; category 37 -> 39 books. 20 categories now have an intro.
+- Live: lead above the books, «عن قسم خيال علمي» with 4 paragraphs below,
+  all 5 present, CollectionPage description = lead, meta description still
+  generated (now "39 كتابًا", names «1984»); pages 2-4 no intro. Both books
+  on page 1; their own pages keep canonical and breadcrumb (روايات › روايات
+  كلاسيكية; كتب عربية). laravel.log not written (164,966 lines, 2,520
+  production.ERROR).
+## Found, not fixed (the user's data)
+- Not science fiction, filed here: «الأيام التي ستأتي» (Mélissa Da Costa,
+  the shelf's best seller), «الأمير الصغير», «هيا نوقظ الشمس», «مستر
+  مرسيدس», «قضية مخالب القط».
+- The only Arabic series filed as science fiction, «الأبعاد المجهولة» 1-3, is
+  out of stock.
+- «مئة وتسعة 109» is at 3 copies; "109" was searched 52 times. Edit its
+  sentence in the admin if it sells out and is not restocked.
+## Next
+- Row 13 done: the 20 largest categories have an intro. Next in the
+  report: rows 14-17 (author and publisher bios first).
