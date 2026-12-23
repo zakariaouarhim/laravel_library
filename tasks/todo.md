@@ -1757,6 +1757,66 @@ approved by the user: أدب عالمي 379, تطوير الذات 3, الصحة
 - Typos: «كشف المغلاطات المنطقية»; «سٹوکھولم» in Urdu letters.
 - Author variants: روبرت غرين/جرين, أنتوني هورويتز/هورويتس, أسامة
   المسلم/مسلم, توماس إريكسون/اريكسون.
-- Searched with no result: Agatha Christie (23+ in a year).
+- Agatha Christie (corrected in batch 3): her three English books are in
+  stock since 2026-11-15 and "agatha christie" finds them; the 23 searches
+  for «اجاثا كريستي» still find nothing (author name in Latin letters only).
 ## Next
 - Batch 3: English/French categories, written in their own language.
+
+# SEO row 13: category intro texts, English and French (2026-12-23)
+English Books 9, Novels 10, Romance 376, Enemies To Lovers 378, Fantasy
+100, Young Adult 130 in English; French 79 in French (5 paragraphs each,
+200-276 words). Drama 112 skipped: 4 of its 36 books in stock. Next by
+size: خيال علمي 93 (33 of 36 in stock), in Arabic.
+- [x] Every “title” checked on production (in stock, in that category's
+      tree), again on deploy day: no change. Two named books are at 2
+      copies: «Divine Rivals» (Fantasy, Young Adult), «La mort heureuse».
+- [x] Claims from the data (most ordered = order_details, searched =
+      search_queries) or well-known facts about the book.
+- [x] English or French intro marked lang="en"/"fr" dir="ltr": a text with
+      no Arabic letters on a category under English Books or French
+      (Category::introLanguage). Lower heading in that language ("About X";
+      French: "À propos du rayon X", root "À propos de nos livres en
+      français"). Arabic text in those trees stays right to left.
+- [x] Accent bar on border-inline-start (left in an LTR box, still right
+      in Arabic); LTR text not justified.
+- [x] CollectionPage name of an English/French category = its name, not
+      "كتب Romance".
+- [x] The tree lookup moved from MetaBuilder to Category::languageTree().
+## Review (local)
+- Tests: unit CategoryIntroLanguageTest (tree from the root name, a
+  format character in the name ignored; en/fr/null cases); feature
+  CategoryIntroTest +3 (English child: lang/dir on both boxes, "About ..."
+  heading, schema name; French child and French root headings; Arabic
+  intro under English Books stays RTL) and the Arabic case now asserts no
+  lang and the "كتب" schema name. Suite: 58 unit + 13 feature OK.
+- Dev DB: the seven texts saved. Headless Chrome: English Books on a 390 px
+  phone and French on desktop read left to right, bar on the left, no
+  sideways scroll; روايات unchanged (bar right, justified).
+## Deploy (2026-12-23, commit c6d2d8e, caches + php-fpm reload, no migration)
+- Before the texts: روايات and رومانسي unchanged (no lang, «عن قسم»,
+  "كتب" schema name); romance/french/english-books schema name plain.
+- Texts saved by the guarded script (7 texts; slug, name, id; intro empty;
+  one transaction); read back identical, lang en (fr for French). 19
+  categories now have an intro.
+- Live, all seven: both boxes lang/dir set, heading in the page's language,
+  all 5 paragraphs, lead < grid < lower, CollectionPage name and
+  description (= lead), meta description still the generated line;
+  ?page=2: no intro. Phone (live CSS): no sideways scroll. laravel.log not
+  written (164,966 lines, 2,520 production.ERROR).
+## Found, not fixed (the user's data)
+- Not in any genre category: 9 English Colleen Hoover and 12 English
+  Freida McFadden books (9-10 copies each) are only under English Books.
+- «The Hating Game» and «The Spanish Love Deception» (10 copies each) are
+  not in Enemies To Lovers.
+- Records: «IRON WIDOW» #261 has the ISBN of «Iron Flame»; «Fearful» #961
+  is «Fearless»; #196 "Flehame" is "Elfhame".
+- Misfiled: Young Adult holds Knockemout, «A Court of Silver Flames» and
+  «Paper Princess»; Fantasy holds «Paper Princess», «Broken Prince» and
+  «Dear Debbie».
+- Duplicates: «Animal Farm» #1005 and #1241; Orwell and Colleen Hoover each
+  have an Arabic and a Latin author record; «IT ENDS WITH US» #14 is the
+  Arabic edition under an English title.
+- Searched with no result: "soumaya naaman guessous" (14).
+- The search log holds ~700 scanner probes (/etc/passwd 403 times): no
+  results, but they skew the admin's search statistics.
