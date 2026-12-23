@@ -25,10 +25,6 @@ class MetaBuilder
     /** At most this many book titles in a hub description. */
     private const LISTED_TITLES = 3;
 
-    /** Root names of the foreign-language category trees (ids differ between environments). */
-    private const ENGLISH_ROOT = 'english books';
-    private const FRENCH_ROOT  = 'french';
-
     /** First words of Arabic category names that already say what they hold: no "كتب" in front. */
     private const SELF_DESCRIBING = [
         'كتب', 'الكتب', 'روايات', 'الروايات', 'رواية', 'أدب', 'الأدب', 'قصص', 'القصص',
@@ -282,19 +278,10 @@ class MetaBuilder
      */
     private function languageTree(Category $category): array
     {
-        $root  = $category;
-        $depth = 0;
-        while ($root->parent_id && $root->parent && $depth++ < 10) {
-            $root = $root->parent;
-        }
+        $tree = $category->languageTree();
 
-        $tree = match (mb_strtolower($this->clean($root->name))) {
-            self::ENGLISH_ROOT => 'english',
-            self::FRENCH_ROOT  => 'french',
-            default            => null,
-        };
-
-        return [$tree, $tree !== null && $root->is($category)];
+        // The root: the walk up in Category::languageTree() did not move.
+        return [$tree, $tree !== null && !($category->parent_id && $category->parent)];
     }
 
     private function categoryTitle(string $name, ?string $tree, bool $isRoot, string $pageLabel = ''): string

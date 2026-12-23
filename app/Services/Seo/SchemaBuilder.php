@@ -189,7 +189,10 @@ class SchemaBuilder
         return $this->stripNulls([
             '@context'    => 'https://schema.org',
             '@type'       => 'CollectionPage',
-            'name'        => $category->meta_title ?: "كتب {$category->name}",
+            // An English or French category goes by its own name, as on the
+            // page ("Romance", not "كتب Romance").
+            'name'        => $category->meta_title
+                ?: ($category->languageTree() ? $category->name : "كتب {$category->name}"),
             'description' => $category->meta_description
                 ?: ($intro ? Str::limit($intro[0], 300) : null),
             'url'         => $url ?? route('by-category', $category),

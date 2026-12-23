@@ -36,11 +36,12 @@
 
     {{-- The intro text, page 1 only (BookController::byCategory): its first
          paragraph here, the rest below the books, so the books stay on a
-         phone's first screen. --}}
+         phone's first screen. An English or French intro ($introLang) is
+         marked as such and reads left to right. --}}
     @if(!empty($intro))
         <section class="category-editorial">
             <div class="container">
-                <div class="category-editorial-body">
+                <div class="category-editorial-body"@if($introLang) lang="{{ $introLang }}" dir="ltr"@endif>
                     <p>{{ $intro[0] }}</p>
                 </div>
             </div>
@@ -247,10 +248,17 @@
     </div>
 
     @if(count($intro ?? []) > 1)
+        @php
+            $introHeading = match ($introLang) {
+                'en'    => "About {$category->name}",
+                'fr'    => $category->parent_id ? "À propos du rayon {$category->name}" : 'À propos de nos livres en français',
+                default => "عن قسم {$category->name}",
+            };
+        @endphp
         <section class="category-editorial category-editorial-more">
             <div class="container">
-                <div class="category-editorial-body">
-                    <h2 class="category-editorial-title">عن قسم {{ $category->name }}</h2>
+                <div class="category-editorial-body"@if($introLang) lang="{{ $introLang }}" dir="ltr"@endif>
+                    <h2 class="category-editorial-title">{{ $introHeading }}</h2>
                     @foreach(array_slice($intro, 1) as $paragraph)
                         <p>{{ $paragraph }}</p>
                     @endforeach

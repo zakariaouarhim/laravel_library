@@ -830,7 +830,8 @@ body {
 
 .category-editorial-body {
     background: var(--color-accent-bg, #F0F4FA);
-    border-right: 4px solid var(--color-accent, #5A84C3);
+    /* inline-start: the right edge in Arabic, the left in an English or French intro */
+    border-inline-start: 4px solid var(--color-accent, #5A84C3);
     border-radius: var(--radius-md, 12px);
     padding: 1.75rem 2rem;
     max-width: 920px;
@@ -840,6 +841,11 @@ body {
     font-size: 1.05rem;
     line-height: 1.95;
     text-align: justify;
+}
+
+/* Justified English and French leave wide gaps on a phone. */
+.category-editorial-body[dir="ltr"] {
+    text-align: start;
 }
 
 .category-editorial-body p {
@@ -881,7 +887,7 @@ body {
         padding: 1.25rem 1.25rem;
         font-size: 1rem;
         line-height: 1.85;
-        border-right-width: 3px;
+        border-inline-start-width: 3px;
         margin-inline: 0.5rem;
     }
 }

@@ -672,6 +672,9 @@ class BookController extends Controller
         // The intro text shows on page 1 only: page 2 onwards is indexed under
         // its own canonical, and the same text on every page would repeat it.
         $intro = $books->currentPage() === 1 ? $category->editorialParagraphs() : [];
+        // 'en' or 'fr' for an intro written in English or French: it reads
+        // left to right, under a heading in its own language.
+        $introLang = $intro ? $category->introLanguage() : null;
 
         $schemaBuilder = app(\App\Services\Seo\SchemaBuilder::class);
         $trail = [
@@ -696,7 +699,8 @@ class BookController extends Controller
             'displayCategories',
             'seo',
             'schemas',
-            'intro'
+            'intro',
+            'introLang'
         ));
     }
 }

@@ -79,9 +79,12 @@ class CategoryIntroTest extends TestCase
         }
         $this->assertSame(array_keys($positions), array_keys(collect($positions)->sort()->all()), 'out of order');
         $this->assertStringNotContainsString('<b>one</b>', $html);
+        // Not in the English or French tree: the page's Arabic, right to left.
+        $this->assertSame(2, substr_count($html, '<div class="category-editorial-body">'));
 
         // Google's copy of the collection is the visible first paragraph.
         $this->assertSame('Lead <b>one</b>.', $this->collectionPage($html)['description']);
+        $this->assertSame('كتب zz intro test', $this->collectionPage($html)['name']);
 
         // The meta description stays the generated line.
         $meta = $this->metaDescription($html);
@@ -109,6 +112,57 @@ class CategoryIntroTest extends TestCase
         $html = $this->page($this->categoryWithBooks(['editorial_content' => "  \n\n  "]));
         $this->assertStringNotContainsString('category-editorial', $html);
         $this->assertArrayNotHasKey('description', $this->collectionPage($html));
+    }
+
+    /** The English Books or French root of the dev database (ids differ between environments). */
+    private function root(string $name): Category
+    {
+        $root = Category::whereNull('parent_id')->where('name', $name)->first();
+        $this->assertNotNull($root, "no {$name} root category");
+
+        return $root;
+    }
+
+    public function test_an_english_intro_reads_left_to_right_under_an_english_heading(): void
+    {
+        $html = $this->page($this->categoryWithBooks([
+            'parent_id'         => $this->root('English Books')->id,
+            'editorial_content' => "Lead one.\n\nSecond para.",
+        ]));
+
+        $this->assertSame(2, substr_count($html, '<div class="category-editorial-body" lang="en" dir="ltr">'));
+        $this->assertStringContainsString('<h2 class="category-editorial-title">About zz intro test</h2>', $html);
+        $this->assertStringNotContainsString('عن قسم zz intro test', $html);
+        $this->assertSame('zz intro test', $this->collectionPage($html)['name']);
+        $this->assertSame('Lead one.', $this->collectionPage($html)['description']);
+    }
+
+    public function test_a_french_intro_is_marked_french_and_the_french_root_has_its_own_heading(): void
+    {
+        $french = $this->root('French');
+        $intro  = "Premier paragraphe.\n\nDeuxième paragraphe.";
+
+        $html = $this->page($this->categoryWithBooks(['parent_id' => $french->id, 'editorial_content' => $intro]));
+        $this->assertSame(2, substr_count($html, '<div class="category-editorial-body" lang="fr" dir="ltr">'));
+        $this->assertStringContainsString('<h2 class="category-editorial-title">À propos du rayon zz intro test</h2>', $html);
+
+        $french->update(['editorial_content' => $intro]);
+        $html = $this->page($french);
+        $this->assertSame(2, substr_count($html, '<div class="category-editorial-body" lang="fr" dir="ltr">'));
+        $this->assertStringContainsString('<h2 class="category-editorial-title">À propos de nos livres en français</h2>', $html);
+        $this->assertSame($french->name, $this->collectionPage($html)['name']);
+    }
+
+    public function test_an_arabic_intro_in_the_english_tree_stays_right_to_left(): void
+    {
+        $html = $this->page($this->categoryWithBooks([
+            'parent_id'         => $this->root('English Books')->id,
+            'editorial_content' => "مقدمة قصيرة.\n\nفقرة ثانية.",
+        ]));
+
+        $this->assertSame(2, substr_count($html, '<div class="category-editorial-body">'));
+        $this->assertStringNotContainsString('category-editorial-body" lang=', $html);
+        $this->assertStringContainsString('<h2 class="category-editorial-title">عن قسم zz intro test</h2>', $html);
     }
 
     public function test_the_admin_meta_description_still_wins(): void
