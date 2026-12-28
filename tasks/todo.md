@@ -1938,7 +1938,7 @@ Orwell (#5 -> #591) the bio is on the alias row only.
   state (no bio anywhere in the group). laravel.log 164,996 lines / 2,523
   production.ERROR before and after.
 
-# SEO row 14: author bios, batch 2 (drafted 2026-12-28)
+# SEO row 14: author bios, batch 2 (live 2026-12-28)
 
 The 13 authors whose bio is a Wikipedia extract or an English blurb (Hoover's
 gives her team's email address): McFadden #23, Hoover #22, Rowling #80 (2,772
@@ -1952,11 +1952,31 @@ Manfaluti #20. All root rows, so the alias books show the same text.
   Cyrano).
 - [x] Drafts (r14b2_drafts.txt), banned-phrase scan clean («سلس» hits are
   «سلسلة»), title check on production: all 13 rows match.
-- [ ] The user approves the texts
-- [ ] Guarded save: old bio lengths must still be 617, 477, 2772, 1397, 1420,
+- [x] The user approves the texts
+- [x] Guarded save: old bio lengths must still be 617, 477, 2772, 1397, 1420,
   292, 990, 732, 386, 157, 276, 630, 453; one transaction; BEFORE kept
-- [ ] Live check: author page bio box, store-line meta, Person description;
+- [x] Live check: author page bio box, store-line meta, Person description;
   one book page each (alias books for McFadden, Hoover, Kafka)
+
+## Review (2026-12-28, saved on production, no code change)
+- Guard passed for all 13 (slug, name, active, root, old length, no
+  meta_description); one transaction; every AFTER text equals its draft
+  (380 to 533 chars). The old texts are the BEFORE lines of
+  r14b2_save_prod.out. Authors with a bio: 59.
+- Live on alfokara.com: 13 author pages 200, bio box exact, meta still the
+  store line, Person description taken from the new bio; the first book
+  link of each shows the same text in «عن الكاتب».
+- Alias books show the root's new bio: it-ends-with-us (#14 → #22),
+  المستاجره (#626 → #23), رسائل-الي-ميلينيا (#411 → #140).
+- laravel.log 165,023 lines / 2,524 production.ERROR before and after.
+
+## Next
+- Batch 3: authors with no bio. Write the roots, not the alias rows that
+  hold the text today (Coelho #511, Orwell #591); merge Jeff Kinney #36 and
+  #677 first. Out-of-stock authors last.
+- Then the publisher descriptions (decide whether forPublisher's meta stays
+  the store line, as forAuthor's does).
+
 ## Found, not fixed (the user's data)
 - Person data: Kafka nationality «سيسليثانيا», Manfaluti «الدولة العثمانية»;
   Dostoevsky death_date 1881-01-28 is the Old Style date while his birth date
