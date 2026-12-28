@@ -1990,6 +1990,56 @@ Manfaluti #20. All root rows, so the alias books show the same text.
 - Out of stock with past orders: «يبدأ بنا» and «ينتهي معنا» (5 each), the
   Arabic Harry Potter books (#9: 4).
 
+# SEO row 14: Jeff Kinney merge, author bios batch 3 (drafted 2026-12-28)
+
+## Jeff Kinney merge (live 2026-12-28)
+#677 «جيف كيني» (5 Arabic «مذكرات طالب» books) is now an alias of #36
+«Jeff Kinney» (20 English books). #36 stays the root: older page, more books,
+so fewer book links go through the alias 301. Neither row had a bio, image or
+meta_description.
+- [x] Guarded merge through AuthorController::linkCanonical (the admin path,
+  which flattens and reindexes the group); sitemap cache cleared by hand,
+  because the author merge does not clear it (the publisher merge does).
+- [x] Meilisearch: #1452 has alias "Jeff Kinney", #54 has «جيف كيني»;
+  «جيف كيني» now finds 25 books (5 before). Queue empty, no new failed jobs.
+- [x] Live: /مؤلف/جيف-كيني 301 → /مؤلف/jeff-kinney; the root page shows
+  «جيف كيني» as another name and all 25 books over 3 pages; sitemap lists
+  only jeff-kinney. laravel.log 165,023 / 2,524 before and after.
+
+## Batch 3 bios (13 roots, none has a bio today)
+Kinney #36, Coelho #511 (alias #26 holds a Wikipedia text), Orwell #591
+(alias #5 holds one), George R. R. Martin #674, Ana Huang #42, روبرت غرين
+#25, حنان لاشين #414, أحمد خالد مصطفى #418, حسن الجندي #393, المسيري #629,
+كونديرا #371, زافون #570, العتوم #409. Saving on the root makes every
+spelling's books show the new text (groupBiography).
+- [x] Research (r15c.php: books, orders, searches, alias bios), web checks
+  for every fact; dropped what no source confirmed (Greene's degree and
+  stroke, the 1993 prize's name, Hassan El Gendy's birth year and career,
+  «أنا يوسف» and «رؤوس الشياطين» as Al-Atoum's, the series parts after
+  «سقطرى»).
+- [x] Drafts (r14b3_drafts.txt), banned-phrase scan clean («رحلة» is the
+  title «رحلة الأحلام», «سلس» hits are «سلسلة»), title check on production:
+  all 13 rows match, every "no book" is expected.
+- [ ] The user approves the texts
+- [ ] Guarded save: every bio must still be empty; one transaction
+- [ ] Live check: author pages, one book page each, alias books for Coelho
+  (#26), Orwell (#5), Martin (#673), Kinney (#677), أحمد خالد مصطفى (#446)
+
+## Found, not fixed
+- Code: AuthorController::linkCanonical/unlinkCanonical do not forget
+  PageController::SITEMAP_CACHE_KEY (AdminPublishingHouseController does).
+- Descriptions for row 15: «33 استراتيجية للحرب» #671 describes a Saudi
+  encyclopedia project; «نصف ميت» #696 describes Egyptian reading habits;
+  the Ibn Ishaq trilogy #848/#849/#882 and «الجزار» #847 hold only a
+  dedication or a tagline; «كتاب الضحك والنسيان» #857 has typos; the Wimpy
+  Kid box set #1369 calls Greg "Greg Gregson".
+- Titles: «ابتسم فانت ميت» #659 (فأنت); "DIARY of a WIMPY KID DIPER
+  OVERLODE" #217 (Diper Överlöde).
+- Series «مملكة البلاغة» #49 lists «سيروش» v6 and «أبادول» v7; Wikipedia has
+  the series as five parts and Abadol as a character, so v6/v7 are unconfirmed.
+- «موسوعة اليهود واليهودية والصهيونية 1/2» #1357: likely the two-volume
+  abridged edition; the title could say so.
+
 # Dar Kitab (ketapstore.com) scraper (2026-12-28)
 
 Found: ketapstore.com is the store of دار كتاب للنشر والتوزيع (Cairo), a custom
