@@ -69,9 +69,12 @@ class MetaBuilder
     {
         $name  = $this->clean($author->name);
         $title = $author->meta_title ?: $this->withSiteName("كتب {$name}");
-        $bio   = trim(strip_tags($author->biography ?? ''));
+        // The store line even when the author has a biography: cut to fit, a
+        // bio stops mid-sentence, and this page sells the author's books. The
+        // bio is on the page and in the Person data (SchemaBuilder::forAuthor),
+        // the same split as a category's intro.
         $description = $author->meta_description
-            ?: ($bio !== '' ? $this->clip($bio) : $this->arabicListing("كتب {$name}", $bookCount, $books ?? collect()));
+            ?: $this->arabicListing("كتب {$name}", $bookCount, $books ?? collect());
 
         return [
             'title'       => $title,

@@ -150,8 +150,11 @@ class MetaBuilderTest extends TestCase
         $this->assertSame('كتب أدهم شرقاوي - مكتبة الفقراء', $seo['title']);
         $this->assertSame('كتب أدهم شرقاوي في مكتبة الفقراء: 22 كتابًا بأسعار مناسبة مع التوصيل داخل المغرب، منها «أ» و«ب» و«ج».', $seo['description']);
 
+        // A biography does not replace the store line; an admin description does.
         $author->biography = 'نبذة حقيقية عن الكاتب.';
-        $this->assertSame('نبذة حقيقية عن الكاتب.', $this->meta->forAuthor($author, 22, $this->books('أ'))['description']);
+        $this->assertSame('كتب أدهم شرقاوي في مكتبة الفقراء: 22 كتابًا بأسعار مناسبة مع التوصيل داخل المغرب، منها «أ».', $this->meta->forAuthor($author, 22, $this->books('أ'))['description']);
+        $author->meta_description = 'وصف من الإدارة.';
+        $this->assertSame('وصف من الإدارة.', $this->meta->forAuthor($author, 22, $this->books('أ'))['description']);
 
         $publisher = new PublishingHouse(['name' => 'دار التنوير']);
         $publisher->slug = 'p';
