@@ -1914,3 +1914,58 @@ words; أسامة, عمرو and أحمد replaced).
   so the Arabic editions of merged authors (McFadden, Kafka, Martin, Dumas,
   Hoover, Orwell, Coelho) show no bio or a different one. Use the group
   root's bio there. Then replace the Wikipedia extracts and English blurbs.
+
+# SEO row 14: merged authors' book pages show the main record's bio (2026-12-28)
+
+Found on production: 9 alias rows have active books. A book page showed its
+own row's bio, so the Arabic editions of McFadden (#626 -> #23) and Kafka
+(#411 -> #140) showed none, and Hoover's Arabic books (#14, 353 chars) showed
+another text than her English ones (#22, 477). In Coelho (#26 -> #511) and
+Orwell (#5 -> #591) the bio is on the alias row only.
+
+- [x] `Author::groupBiography()`: the root's bio, else the row's own. The book
+  page eager-loads `primaryAuthor.canonical`; the about-the-author box uses it.
+- [x] tests/Unit/AuthorBiographyTest.php (4 tests, unsaved models, no DB).
+## Review (local)
+- Unit 62 OK, Feature 13 OK. Dev server (local DB has no merges, so #14 was
+  linked to #22 and #26 to #25, a root with no bio, then both put back to
+  NULL): «It Ends with Us» shows #22's bio, «The Alchemist» keeps #26's own;
+  unlinked, each book shows its own author's bio as before; a book whose
+  author has no bio still shows the empty state.
+## Deploy (2026-12-28, commit d175ea2, caches + php-fpm reload, no migration)
+- Live, one book per alias group: McFadden, Kafka, Hoover show the root bio;
+  Coelho and Orwell their own; Carnegie, Tolstoy, Martin, Dumas the empty
+  state (no bio anywhere in the group). laravel.log 164,996 lines / 2,523
+  production.ERROR before and after.
+
+# SEO row 14: author bios, batch 2 (drafted 2026-12-28)
+
+The 13 authors whose bio is a Wikipedia extract or an English blurb (Hoover's
+gives her team's email address): McFadden #23, Hoover #22, Rowling #80 (2,772
+chars), Kafka #140, Camus #106, Dostoevsky #12, Murakami #438, Musso #497,
+Dan Brown #136, Sarah J. Maas #102, Ben Jelloun #493, Khawla Hamdi #422,
+Manfaluti #20. All root rows, so the alias books show the same text.
+
+- [x] Research (r14c.php: books, orders, searches, current bios), web checks
+  for every fact; dropped what no source confirmed (Murakami's birthplace,
+  the «Et après...» film, Ben Jelloun teaching philosophy, «الشاعر» from
+  Cyrano).
+- [x] Drafts (r14b2_drafts.txt), banned-phrase scan clean («سلس» hits are
+  «سلسلة»), title check on production: all 13 rows match.
+- [ ] The user approves the texts
+- [ ] Guarded save: old bio lengths must still be 617, 477, 2772, 1397, 1420,
+  292, 990, 732, 386, 157, 276, 630, 453; one transaction; BEFORE kept
+- [ ] Live check: author page bio box, store-line meta, Person description;
+  one book page each (alias books for McFadden, Hoover, Kafka)
+## Found, not fixed (the user's data)
+- Person data: Kafka nationality «سيسليثانيا», Manfaluti «الدولة العثمانية»;
+  Dostoevsky death_date 1881-01-28 is the Old Style date while his birth date
+  is New Style (New Style death: 1881-02-09).
+- Titles: «7 ans apés» #1067 (après); «La prof Freida McFadden» #1367 next to
+  «La prof» #1177; «الجريمة والعقاب (جزئين)» twice, #20 (q0) and #714 (q5).
+- Murakami: «تسوكورو تازاكي» #1210 publisher «دار الآدب الإسلامي»; one of his
+  books is filed under «أدب يوناني»; #1209's description calls him an
+  accountant (row 15).
+- «IT ENDS WITH US» #14: language arabic, publisher Simon & Schuster.
+- Out of stock with past orders: «يبدأ بنا» and «ينتهي معنا» (5 each), the
+  Arabic Harry Potter books (#9: 4).
