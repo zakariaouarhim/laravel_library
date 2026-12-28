@@ -1,0 +1,18 @@
+/* Inline stock editor + toasts (public/js/admin-stock-editor.js).
+   Used by the dashboard low-stock panel and the stock-requests page. */
+.stock-editor   { display:inline-flex;align-items:center;gap:.3rem; }
+.stock-input    { width:64px;text-align:center;border:1px solid #d8dde6;border-radius:6px;padding:.25rem;font-family:inherit; }
+.stock-step     { width:30px;height:30px;border:1px solid #d8dde6;background:#f7f9fc;border-radius:6px;cursor:pointer;font-size:1rem;line-height:1;color:#445; }
+.stock-step:hover { background:#eef3ff; }
+.stock-save     { width:32px;height:30px;border:none;background:#27ae60;color:#fff;border-radius:6px;cursor:pointer; }
+.stock-save:hover { background:#219150; }
+.stock-save:disabled { opacity:.5;cursor:default; }
+.stock-editor.dirty .stock-save { box-shadow:0 0 0 3px rgba(39,174,96,.2); }
+
+#dashToast { position:fixed;bottom:1.5rem;left:1.5rem;z-index:9999; }
+.dash-toast {
+    color:#fff;padding:.7rem 1.1rem;border-radius:8px;margin-top:.5rem;
+    font-family:'Cairo',sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+.dash-toast-ok    { background:#27ae60; }
+.dash-toast-error { background:#e74c3c; }

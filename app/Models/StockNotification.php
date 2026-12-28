@@ -12,6 +12,12 @@ class StockNotification extends Model
         'notified_at' => 'datetime',
     ];
 
+    /** Requests not yet answered by a back-in-stock notice. */
+    public function scopePending($query)
+    {
+        return $query->whereNull('notified_at');
+    }
+
     public function book()
     {
         return $this->belongsTo(Book::class);

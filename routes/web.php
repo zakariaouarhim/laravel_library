@@ -246,6 +246,10 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     // Search insights — aggregated user search queries for SEO copy + inventory gaps
     Route::get('/search-insights', [\App\Http\Controllers\AdminSearchInsightsController::class, 'index'])->name('search-insights.index');
 
+    // Stock requests — the customers' «أبلغني عند التوفر» clicks, per book
+    Route::get('/stock-requests', [\App\Http\Controllers\AdminStockRequestController::class, 'index'])->name('stock-requests.index');
+    Route::post('/stock-requests/{id}/notify', [\App\Http\Controllers\AdminStockRequestController::class, 'notify'])->where('id', '[0-9]+')->name('stock-requests.notify');
+
     // FAQ management (powers the public /about FAQ section + FAQPage schema)
     Route::get('/faqs',                 [\App\Http\Controllers\AdminFaqController::class, 'index'])->name('faqs.index');
     Route::post('/faqs',                [\App\Http\Controllers\AdminFaqController::class, 'store'])->name('faqs.store');

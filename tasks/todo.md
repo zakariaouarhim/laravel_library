@@ -2106,3 +2106,40 @@ there (336 rows is small enough to scrape on the server; no row transfer).
 - laravel.log 165,023 lines / 2,524 production.ERROR before and after.
 - Re-run any time with `runuser -u www-data -- php artisan kt:scrape`: a full
   pass that updates the same rows.
+
+# Admin: «أبلغني عند التوفر» requests (2026-12-28)
+Customers' back-in-stock requests (`stock_notifications`) had no admin screen.
+Plan: page + dashboard panel, counts + who asked, inline restock, and a "send
+now" button for books back in stock whose waiters were never notified (book #1
+locally: qty 4, request pending).
+- [x] StockNotification::scopePending
+- [x] DashboardReportService::requestedBooksQuery (Book joinSub, soft deletes respected)
+- [x] BookAdminService::notifyStockSubscribers → public (no wishlist re-notify)
+- [x] AdminStockRequestController (index + notify) + 2 routes, no closures
+- [x] updateStock JSON carries `waiting`
+- [x] shared public/js/admin-stock-editor.js + public/css/admin-stock-editor.css; dashboard uses it
+- [x] stock_requests.blade.php page; dashboard «الأكثر طلباً» panel; sidebar item + badge
+- [x] tests/js/admin-stock-editor.test.js
+- [x] verify: lint, route:cache, query results, kernel render, notify (Mail::fake), updateStock, npm run test:js
+## Review (2026-12-28, stock requests, local only)
+- Page `/admin/stock-requests` (sidebar «طلبات التوفر», badge = books waiting)
+  + dashboard «الكتب الأكثر طلباً» panel (top 5, links to the page).
+- End-to-end through the HTTP kernel as admin #9 (CSRF bypassed, mail faked):
+  pending view lists books 1, 6, 8; #1 (qty 4) flagged «متوفر — لم يُشعَروا»
+  with the send-now button, #8 out of stock with it hidden; notified view lists
+  9 and 48, read-only; `?status=bogus` rejected; dashboard 200 with the panel
+  and the shared editor.
+- Send now on #1 (transaction, rolled back): 1 StockAvailableMail, notified_at
+  set, waiting 0. #8 (qty 0) → 422, unknown id → 404.
+- updateStock #8 0 → 1: mail sent, reply `waiting: 0`; #1 4 → 4: `waiting: 1`
+  (confirms the restock path can't reach those, hence the button). Restored
+  #8 qty, its request and the in-app notices; final state = starting state.
+- Inline editor moved to public/js/admin-stock-editor.js + css/admin-stock-editor.css
+  (new file, not dashboard.css: that link has no version, so a cached copy
+  would miss the moved rules). tests/js/admin-stock-editor.test.js: 25 checks;
+  mutations (fetch captured at init, stepper floor removed) both fail it.
+  `npm run test:js`: 214 passed.
+- Laravel 8 has no `pagination::bootstrap-5` view (500 on first render) →
+  bootstrap-4, like the other admin pages.
+NOT committed, NOT deployed. Deploy = pull + config/route/view:cache as
+www-data, restart php8.2-fpm, `route:list | grep stock-requests`. No migration.

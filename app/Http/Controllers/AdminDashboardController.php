@@ -41,13 +41,16 @@ class AdminDashboardController extends Controller
 
         $lowStockBooks = $this->reportService->getLowStockBooks();
 
+        // «أبلغني عند التوفر»: the books most customers are waiting for.
+        $requestedBooks = $this->reportService->requestedBooksQuery()->limit(5)->get();
+
         return view('Dashbord_Admin.dashboard', compact(
             'totalOrders', 'totalRevenue', 'pendingOrders', 'deliveredOrders',
             'processingOrders', 'cancelledOrders', 'shippedOrders',
             'failedOrders', 'refundedOrders', 'returnedOrders', 'recentOrders',
             'ordersIncrease', 'revenueIncrease', 'pendingDecrease', 'deliveredIncrease',
             'weeklyRevenue', 'monthlyRevenue', 'yearlyRevenue',
-            'lowStockBooks'
+            'lowStockBooks', 'requestedBooks'
         ));
     }
 }

@@ -19,20 +19,10 @@
     
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/sidebardaschboard.css') }}">
-    
+    <link rel="stylesheet" href="{{ asset('css/admin-stock-editor.css') }}">
+
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="{{ asset('js/csrf.js') }}" defer></script>
-    <style>
-        .stock-editor   { display:inline-flex;align-items:center;gap:.3rem; }
-        .stock-input    { width:64px;text-align:center;border:1px solid #d8dde6;border-radius:6px;padding:.25rem;font-family:inherit; }
-        .stock-step     { width:30px;height:30px;border:1px solid #d8dde6;background:#f7f9fc;border-radius:6px;cursor:pointer;font-size:1rem;line-height:1;color:#445; }
-        .stock-step:hover { background:#eef3ff; }
-        .stock-save     { width:32px;height:30px;border:none;background:#27ae60;color:#fff;border-radius:6px;cursor:pointer; }
-        .stock-save:hover { background:#219150; }
-        .stock-save:disabled { opacity:.5;cursor:default; }
-        .stock-editor.dirty .stock-save { box-shadow:0 0 0 3px rgba(39,174,96,.2); }
-        #dashToast { position:fixed;bottom:1.5rem;left:1.5rem;z-index:9999; }
-    </style>
 </head>
 <body>
     
@@ -139,7 +129,7 @@
 
                 <!-- Low Stock Alerts -->
                 @if(isset($lowStockBooks) && $lowStockBooks->count())
-                <div class="recent-orders" id="lowStockPanel" style="margin-bottom: 2rem;">
+                <div class="recent-orders" id="lowStockPanel" data-stock-url="{{ url('admin/products') }}" style="margin-bottom: 2rem;">
                     <h3 style="color: #e74c3c;">
                         <i class="fas fa-exclamation-triangle"></i>
                         تنبيه المخزون المنخفض
@@ -192,6 +182,58 @@
                     <div style="text-align: center; margin-top: .5rem;">
                         <a href="{{ route('admin.products.index') }}" class="btn btn-sm btn-outline-danger">
                             <i class="fas fa-list me-1"></i> عرض كل المخزون
+                        </a>
+                    </div>
+                </div>
+                @endif
+
+                <!-- Most requested books («أبلغني عند التوفر») -->
+                @if(isset($requestedBooks) && $requestedBooks->count())
+                <div class="recent-orders" id="requestedBooksPanel" style="margin-bottom: 2rem;">
+                    <h3 style="color: #5A84C3;">
+                        <i class="fas fa-bell"></i>
+                        الكتب الأكثر طلباً
+                        <small class="text-muted" style="font-size: .8rem; font-weight: 400;">عملاء ينتظرون توفرها</small>
+                    </h3>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>الكتاب</th>
+                                    <th>المخزون</th>
+                                    <th>عدد المنتظرين</th>
+                                    <th>آخر طلب</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($requestedBooks as $book)
+                                <tr>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            @if($book->image)
+                                            <img src="{{ asset($book->image) }}" alt="{{ $book->title }}" width="35" height="45" style="object-fit: cover; border-radius: 4px;" loading="lazy"
+                                 onerror="this.onerror=null;this.src='{{ asset('images/book-placeholder.png') }}'">
+                                            @endif
+                                            <span>{{ $book->title }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if($book->quantity > 0)
+                                            <span class="status-badge" style="background: #f39c12; color: #fff;" title="متوفر لكن لم يُرسل الإشعار للمنتظرين">متوفر ({{ $book->quantity }}) — لم يُشعَروا</span>
+                                        @else
+                                            <span class="status-badge" style="background: #e74c3c; color: #fff;">نفذ المخزون</span>
+                                        @endif
+                                    </td>
+                                    <td><strong>{{ $book->request_count }}</strong></td>
+                                    <td>{{ \Carbon\Carbon::parse($book->last_requested_at)->diffForHumans() }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="text-align: center; margin-top: .5rem;">
+                        <a href="{{ route('admin.stock-requests.index') }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-bell me-1"></i> عرض كل طلبات التوفر
                         </a>
                     </div>
                 </div>
@@ -427,23 +469,13 @@
             });
         });
     </script>
+    <script src="{{ asset('js/admin-stock-editor.js') }}"></script>
     <script>
-        // ===== Inline low-stock editing =====
+        // ===== Inline low-stock editing (steppers + save: admin-stock-editor.js) =====
         (function () {
             const LOW_STOCK_THRESHOLD = 5; // matches DashboardReportService::getLowStockBooks()
             const panel = document.getElementById('lowStockPanel');
             if (!panel) return;
-
-            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const stockUrl = id => "{{ url('admin/products') }}/" + id + "/stock";
-
-            function toast(msg, ok = true) {
-                const el = document.createElement('div');
-                el.style = `background:${ok ? '#27ae60' : '#e74c3c'};color:#fff;padding:.7rem 1.1rem;border-radius:8px;margin-top:.5rem;font-family:'Cairo',sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.15);`;
-                el.textContent = msg;
-                document.getElementById('dashToast').appendChild(el);
-                setTimeout(() => el.remove(), 3200);
-            }
 
             function refreshCount() {
                 const rows = panel.querySelectorAll('#lowStockBody tr').length;
@@ -455,41 +487,8 @@
                 }
             }
 
-            panel.addEventListener('click', function (e) {
-                const editor = e.target.closest('.stock-editor');
-                if (!editor) return;
-                const input = editor.querySelector('.stock-input');
-
-                // +/- steppers
-                const step = e.target.closest('.stock-step');
-                if (step) {
-                    const next = Math.max(0, (parseInt(input.value, 10) || 0) + parseInt(step.dataset.step, 10));
-                    input.value = next;
-                    editor.classList.add('dirty');
-                    return;
-                }
-
-                // Save
-                const saveBtn = e.target.closest('.stock-save');
-                if (!saveBtn) return;
-
-                const row = e.target.closest('tr');
-                const id = row.dataset.id;
-                const qty = parseInt(input.value, 10);
-                if (isNaN(qty) || qty < 0) { toast('قيمة غير صحيحة', false); return; }
-
-                saveBtn.disabled = true;
-                fetch(stockUrl(id), {
-                    method: 'PATCH',
-                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ quantity: qty })
-                })
-                .then(r => r.json())
-                .then(data => {
-                    saveBtn.disabled = false;
-                    if (!data.success) { toast(data.message || 'حدث خطأ', false); return; }
-                    editor.classList.remove('dirty');
-
+            initStockEditor(panel, {
+                onSaved: function (row, data) {
                     // Update displayed quantity + status badge
                     row.querySelector('.stock-qty').textContent = data.quantity;
                     const badge = row.querySelector('.stock-status');
@@ -498,22 +497,11 @@
                     } else {
                         badge.style.background = '#f39c12'; badge.textContent = 'مخزون منخفض';
                     }
-                    toast(data.message);
 
                     // No longer low stock → fade the row out of the panel
                     if (data.quantity >= LOW_STOCK_THRESHOLD) {
-                        row.style.transition = 'opacity .4s';
-                        row.style.opacity = '0';
-                        setTimeout(() => { row.remove(); refreshCount(); }, 420);
+                        fadeOutRow(row, refreshCount);
                     }
-                })
-                .catch(() => { saveBtn.disabled = false; toast('حدث خطأ في الاتصال', false); });
-            });
-
-            // Mark editor dirty when typing
-            panel.addEventListener('input', function (e) {
-                if (e.target.classList.contains('stock-input')) {
-                    e.target.closest('.stock-editor').classList.add('dirty');
                 }
             });
         })();

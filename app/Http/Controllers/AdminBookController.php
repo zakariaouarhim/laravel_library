@@ -10,6 +10,7 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Follow;
 use App\Models\Series;
+use App\Models\StockNotification;
 use App\Models\UserNotification;
 use App\Services\BookAdminService;
 use App\Services\BookCache;
@@ -801,6 +802,9 @@ class AdminBookController extends Controller
             'success'  => true,
             'message'  => 'تم تحديث الكمية بنجاح.',
             'quantity' => $product->quantity,
+            // Customers still waiting («أبلغني عند التوفر»). No transaction
+            // here, so notifyBackInStock() has already run when this counts.
+            'waiting'  => StockNotification::pending()->where('book_id', $product->id)->count(),
         ]);
     }
 }

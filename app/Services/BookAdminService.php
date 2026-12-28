@@ -166,9 +166,15 @@ class BookAdminService
 
     /**
      * E-mail + in-app notice to the users who asked to be told when the book
-     * is back. Returns the ids of the users it covered.
+     * is back. Returns the ids of the users it covered. A request whose e-mail
+     * fails keeps notified_at NULL, so it stays pending.
+     *
+     * Public for the admin «أرسل الإشعار الآن» button (stock-requests page),
+     * which answers requests left pending on a book already in stock. That
+     * button calls this alone, not notifyBackInStock(): the wishlist notice
+     * there would tell wishlisters again about a book that came back earlier.
      */
-    private function notifyStockSubscribers(Book $product): array
+    public function notifyStockSubscribers(Book $product): array
     {
         $notifications = StockNotification::where('book_id', $product->id)
             ->whereNull('notified_at')

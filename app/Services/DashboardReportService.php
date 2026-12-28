@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\StockNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -133,6 +134,33 @@ class DashboardReportService
             ->orderBy('quantity')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Books customers asked to be told about («أبلغني عند التوفر»), most
+     * requested first. $pending = true: requests still waiting; false: the
+     * ones already answered by a back-in-stock notice. Built on Book, so a
+     * soft-deleted book drops out. Returns the builder: the dashboard panel
+     * takes the top few, the stock-requests page paginates it.
+     */
+    public function requestedBooksQuery(bool $pending = true)
+    {
+        $requests = StockNotification::query()
+            ->when($pending,
+                fn ($q) => $q->whereNull('notified_at'),
+                fn ($q) => $q->whereNotNull('notified_at'))
+            ->selectRaw('book_id, COUNT(*) AS request_count, MAX(created_at) AS last_requested_at, MAX(notified_at) AS last_notified_at')
+            ->groupBy('book_id');
+
+        return Book::query()
+            ->joinSub($requests, 'sn', 'sn.book_id', '=', 'books.id')
+            ->select([
+                'books.id', 'books.title', 'books.slug', 'books.image', 'books.quantity',
+                'sn.request_count', 'sn.last_requested_at', 'sn.last_notified_at',
+            ])
+            ->orderByDesc('sn.request_count')
+            ->orderByDesc('sn.last_requested_at')
+            ->orderBy('books.id');
     }
 
     /**
