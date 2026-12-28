@@ -659,8 +659,9 @@
                                 <span class="v2-author-role"><i class="fas fa-pen-fancy"></i> مؤلف</span>
                             </div>
                         </div>
-                        @if(isset($book->primaryAuthor) && $book->primaryAuthor && $book->primaryAuthor->biography)
-                            <p class="v2-author-bio">{{ $book->primaryAuthor->biography }}</p>
+                        @php $authorBio = $book->primaryAuthor->groupBiography(); @endphp
+                        @if($authorBio)
+                            <p class="v2-author-bio">{{ $authorBio }}</p>
                         @else
                             <div class="v2-empty-state"><i class="fas fa-user-edit"></i><p>لا توجد نبذة عن الكاتب بعد</p></div>
                         @endif

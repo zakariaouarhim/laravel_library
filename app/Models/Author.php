@@ -122,6 +122,14 @@ class Author extends Model
         return $this->canonical ?? $this;
     }
 
+    // The biography a book credited to this row shows: the group root's,
+    // the one on the page the author link lands on, so every spelling's
+    // books tell the same story; this row's own only when the root has none.
+    public function groupBiography(): ?string
+    {
+        return $this->groupRoot()->biography ?: $this->biography;
+    }
+
     /**
      * The author whose page a link to this row lands on, or null when the
      * link would 404. Mirrors AuthorController::publicShow: an inactive row

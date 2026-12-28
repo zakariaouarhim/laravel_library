@@ -180,7 +180,7 @@ class BookController extends Controller
     private function getBookPageData($id)
     {
         $book = Book::with([
-                'category.parent', 'categories', 'primaryAuthor', 'publishingHouse', 'series',
+                'category.parent', 'categories', 'primaryAuthor.canonical', 'publishingHouse', 'series',
                 'reviewsWithUsers', 'quotesWithUsers',
                 // Extra gallery images for the thumbnail strip; one query for
                 // the whole page, and the relation's own ordering is honoured.
