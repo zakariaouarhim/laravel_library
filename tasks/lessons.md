@@ -80,3 +80,15 @@ of the same attack looks like. Here the 405 errors were only the payloads too
 long to fit; the ones that fit created two real spam accounts nobody had
 noticed.
 
+
+## 2026-12-24 Called a real book "invented" before checking the catalogue
+Reviewing the old author bios, I told the user that the one for عمرو عبد
+الحميد credits him with «واحة اليعقوب», "a novel I don't recognise", and
+listed it among bios that "may be wrong". The store sells that book (#16, 6
+copies, 5 sold). The same was true of «آزر» and «الوليمة» in the two
+neighbouring bios. What was wrong in those bios was the vague description of
+each book, not the titles.
+
+**Rule:** before calling a title, name or fact in existing text wrong or
+invented, look it up in our own catalogue first (books by that author,
+series, categories), then on the web. "I don't recognise it" is not evidence.

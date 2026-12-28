@@ -1862,3 +1862,55 @@ shares many books with «فانتازيا» and «خيال ومغامرة».
 ## Next
 - Row 13 done: the 20 largest categories have an intro. Next in the
   report: rows 14-17 (author and publisher bios first).
+
+# SEO row 14: author bios, batch 1 (2026-12-24 to 12-28)
+Row 14: biographies for the authors with 5 or more books (55 today). Of the
+17 who had one: 11 Wikipedia extracts with no credit (Rowling 2,772 chars),
+2 English publisher blurbs (McFadden, Hoover), 4 vague Arabic texts from
+2025-06-27 (real titles, invented descriptions). 38 had none. Batch 1, eight
+Arabic authors chosen by searches and stock, no merged spellings: نجيب محفوظ
+423, أسامة المسلم 13, شهد قربان 366, مريم الحيسي 387, أدهم شرقاوي 352 (new);
+عمرو عبد الحميد 16, أحمد آل حمدان 15, حسن أوريد 534 (one paragraph, 46-75
+words; أسامة, عمرو and أحمد replaced).
+- [x] Facts checked on the web (Akhbarona/Majalla for the May 2024 Rabat
+      book fair signing; Al Jazeera for Aourid; El Watan for Abdelhamid;
+      Abjjad for Al Hamdan and Qurban; Goodreads for Sharqawi; Diwan al Arab
+      for «سيرة حمار»). مريم الحيسي: no reliable source, so only her books.
+      A quote about «خوف» and «رواء مكة» left out: not confirmed.
+- [x] Every «title» matches that author's books on production (checked
+      12-24 and again 12-28: no change). No stock claims, so a sold-out book
+      does not make a bio wrong. "Most searched"/"most ordered" from
+      search_queries and order_details.
+- [x] Author meta description stays the store line when a bio exists
+      (MetaBuilder::forAuthor); admin meta_description still wins. The bio is
+      on the page, in the book pages' "about the author" box and in the Person
+      description. Before: a bio cut at ~155 chars (Camus's Wikipedia text,
+      أسامة المسلم's ending at «من»).
+## Review (local)
+- MetaBuilderTest: a bio keeps the store line, an admin description wins.
+  Suite: 58 unit + 13 feature OK. Dev server: أسامة المسلم and عمرو عبد
+  الحميد pages give the store line, Person description = bio, bio box shown.
+## Deploy (2026-12-28, commit 7af0344, caches + php-fpm reload, no migration)
+- Live meta: أسامة المسلم, Camus, نجيب محفوظ all give the store line.
+- Bios saved by the guarded script (8 texts; slug, name, id, canonical, active,
+  no meta_description; old bio empty or the length seen on 12-24; one
+  paragraph; one transaction). Old bios kept in the scratchpad output. Read
+  back identical. 59 authors now have a bio.
+- Live, all eight: page 200, bio box exact, meta the store line, Person
+  description from the bio; one book page each shows the same bio.
+  laravel.log 164,996 lines / 2,523 production.ERROR before and after (the 3
+  since 12-23: a MySQL "gone away" on 12-25, two Telegram "message is not
+  modified" on 12-28; none from this work).
+## Found, not fixed (the user's data)
+- Titles: «أولاد حاراتنا» #1078 should be «أولاد حارتنا»; «سٹوکھولم» #652 in
+  Urdu letters (ستوكهولم).
+- Series: «الياقوت» #1321 not linked to «005» as part 4; ملحمة الطين والنار
+  has «جوّمانا» as v3 while the publisher's listing gives «السجيل» as part 3.
+- Jeff Kinney #36 and جيف كيني #677 are two author records, not merged.
+- Junk bios outside the 55: «الله» #3, رضا زيدان #2, عثمان عابد #17
+  (same 2025-06-27 template).
+## Next
+- Batch 2 needs one fix first: a book page shows its own author row's bio,
+  so the Arabic editions of merged authors (McFadden, Kafka, Martin, Dumas,
+  Hoover, Orwell, Coelho) show no bio or a different one. Use the group
+  root's bio there. Then replace the Wikipedia extracts and English blurbs.
