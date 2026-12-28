@@ -2020,3 +2020,19 @@ Production sells 5 books of this publisher (#391) today.
 NOT committed, NOT deployed. Deploy = commit the 6 files, pull + config/route/
 view:cache on the VPS, then `runuser -u www-data -- php artisan kt:scrape`
 there (336 rows is small enough to scrape on the server; no row transfer).
+## Deploy (2026-12-28, commit 3044ce4, caches + php-fpm reload, no migration)
+- Server pulled 38bfa4e (docs) + 3044ce4; config/route/view:cache as www-data;
+  `kt:scrape` registered, route:list loads, nothing root-owned in storage or
+  bootstrap/cache.
+- Scraped ON the VPS (no row transfer): dry run of 2 first, then the full run,
+  exit 0. catalogue_reference 221,560 → 221,896: 336 `kt:` rows, 336 distinct
+  keys, 295 Arabic / 41 English, 8 without a description, 18 without an author,
+  0 without a cover, one edition «دار كتاب للنشر والتوزيع».
+- Dashboard via the controller: source=kt 336; almouggar still 81,782, equal to
+  the rows with no source prefix; "find" labels the rows `kt`.
+- ImageService::downloadFromUrl() on the server wrote main 400x548 + thumb +
+  large webp as www-data; the three test files were deleted.
+- Live CSP img-src on alfokara.com includes https://ketapstore.com.
+- laravel.log 165,023 lines / 2,524 production.ERROR before and after.
+- Re-run any time with `runuser -u www-data -- php artisan kt:scrape`: a full
+  pass that updates the same rows.
