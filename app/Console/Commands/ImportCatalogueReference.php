@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * is git-ignored (uploaded to the VPS separately).
  *
  * The drop/recreate also wipes the scraped rows that live in the same table
- * (dedup_key "bh:…", "ak:…", "bod:…", "lm:…"). Those come back only from a
+ * (dedup_key "bh:…", "ak:…", "bod:…", "lm:…", "kt:…"). Those come back only from a
  * full re-scrape, so the command now REFUSES to run while any of them are
  * present unless --force is given; see SCRAPED_SOURCES and guardScrapedRows().
  * A bare warning in this comment was not enough: it had already cost the
@@ -44,6 +44,7 @@ class ImportCatalogueReference extends Command
         'ak:'  => ['Aseer Al Kotob',  'php artisan ak:scrape'],
         'bod:' => ['Books on Demand', 'php artisan bod:scrape'],
         'lm:'  => ['Livremoi',        'php artisan lm:scrape'],
+        'kt:'  => ['Dar Kitab',       'php artisan kt:scrape'],
     ];
 
     protected $description = 'Import the reference catalogue (used to enrich our books) from a mysqldump';

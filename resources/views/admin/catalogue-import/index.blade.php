@@ -240,6 +240,7 @@
                 <option value="lm">Livremoi</option>
                 <option value="ak">أسير الكتب</option>
                 <option value="bh">بيت الكتب</option>
+                <option value="kt">دار كتاب</option>
                 <option value="api">بحث API</option>
             </select>
             <label class="chk"><input type="checkbox" id="fDesc"> بوصف فقط</label>
@@ -1226,10 +1227,10 @@
         $('fComp').addEventListener('change', e => { filters.min_completeness = e.target.value; reload(); });
         $('fSource').addEventListener('change', e => {
             filters.source = e.target.value;
-            // bod (no ISBN), lm (no description), ak and api (no price) rows
-            // honestly score ~5-7: the default "quality >= 7" filter would hide
-            // most of them. Relax it.
-            if (['bod', 'lm', 'ak', 'api'].includes(filters.source) && Number(filters.min_completeness) > 5) {
+            // bod (no ISBN), lm (no description), ak and api (no price) and
+            // kt (no ISBN, no price) rows honestly score ~5-7: the default
+            // "quality >= 7" filter would hide most of them. Relax it.
+            if (['bod', 'lm', 'ak', 'api', 'kt'].includes(filters.source) && Number(filters.min_completeness) > 5) {
                 filters.min_completeness = '0';
                 $('fComp').value = '0';
             }

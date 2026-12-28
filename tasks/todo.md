@@ -1969,3 +1969,54 @@ Manfaluti #20. All root rows, so the alias books show the same text.
 - «IT ENDS WITH US» #14: language arabic, publisher Simon & Schuster.
 - Out of stock with past orders: «يبدأ بنا» and «ينتهي معنا» (5 each), the
   Arabic Harry Potter books (#9: 4).
+
+# Dar Kitab (ketapstore.com) scraper (2026-12-28)
+
+Found: ketapstore.com is the store of دار كتاب للنشر والتوزيع (Cairo), a custom
+Laravel site with no JSON API. robots.txt is `Disallow:` (allows all). 336 books
+on 17 listing pages (`/books?page=N`, 20 per page, newest first), product ids
+103..462; every unlisted id in that range 404s, so the listing is the whole
+catalogue. Product pages need their slug (`/product/134` 404s, `/product/134/x`
+works). The page language is session-based (`/languageConvert/ar|en`); English
+switches title and author to English, so the scraper sets Arabic first.
+Fields: title (h1), author + translator (labelled h2 links), category
+(breadcrumb), cover (img), description (div.description), price in EGP.
+No ISBN, no page count. Production already has the publisher as
+«دار كتاب للنشر والتوزيع» (#391), so that exact name goes in `edition`.
+
+- [x] 1. `kt:scrape` command: listing walk → product pages, one Guzzle client with a cookie jar, --dry-run/--limit/--delay, upsert on dedup_key `kt:{id}`
+- [x] 2. Controller: allow `source=kt`, filter, exclude from almouggar, sourceOf()
+- [x] 3. Blade: source dropdown option + relax the quality filter for kt (max score is 6: no ISBN, no price)
+- [x] 4. ImportCatalogueReference: add `kt:` to SCRAPED_SOURCES
+- [x] 5. CSP img-src += https://ketapstore.com
+- [x] 6. Verify: dry-run, real run into the local DB, check rows, the dashboard list JSON, and a cover through ImageService::downloadFromUrl()
+
+## Review (2026-12-28, Dar Kitab scrape, local only)
+Full run: 336 books, 0 failures, about 3 minutes at 400 ms between requests.
+A second run updated the same 336 rows (upsert on dedup_key, no duplicates).
+Local catalogue_reference now holds 336 `kt:` rows: 295 Arabic, 41 English.
+314 score 6, 22 score 5 (18 have no named author). 104 name a translator,
+which has no column, so it is counted and dropped.
+Parser fixes the first runs exposed:
+- `<br>` inside a paragraph ran sentences together ("دليل.في"); now a line break.
+- 18 books link to a placeholder author called "...." → stored null.
+- boxed sets carry "." or their own title as a description → stored null (8 rows).
+- «1984» exists in Arabic (#150) and English (#311); a title with no letters
+  now takes its language from the description.
+Verified through the real code paths:
+- dashboard list with source=kt: 336 (0 at the default quality 7, which is
+  why the JS relaxes it); english filter 41; almouggar still exactly 81,782.
+- "find this book" labels these rows `kt`.
+- catalogue:import guard lists "Dar Kitab kt:… 336" and refuses (tested
+  against an empty dump file, so nothing could be dropped).
+- CSP img-src from the middleware includes https://ketapstore.com; the
+  rendered dashboard has the dropdown option and the relaxed-quality list.
+- ImageService::downloadFromUrl() on a kt cover wrote main 400x548, thumb and
+  large webp; the three test files were deleted afterwards.
+Data notes: four titles are listed more than once by the site itself
+(«جرائم لم تحل» ×4 with different covers, «1984», «DRACULA», «daddy long legs»).
+approve() rejects a duplicate title unless forced, so no double import.
+Production sells 5 books of this publisher (#391) today.
+NOT committed, NOT deployed. Deploy = commit the 6 files, pull + config/route/
+view:cache on the VPS, then `runuser -u www-data -- php artisan kt:scrape`
+there (336 rows is small enough to scrape on the server; no row transfer).
