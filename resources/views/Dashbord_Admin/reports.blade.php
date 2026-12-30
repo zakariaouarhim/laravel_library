@@ -72,6 +72,27 @@
             margin-left: 0.5rem;
             color: #3498db;
         }
+        .report-table-card h4.with-action {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .btn-export-sm {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: linear-gradient(135deg, #27ae60, #219a52);
+            color: #fff;
+            padding: 0.3rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn-export-sm:hover { color: #fff; background: linear-gradient(135deg, #219a52, #1e8449); }
+        .report-table-card h4 .btn-export-sm i { margin: 0; color: #fff; }
         .report-table-card .table {
             font-size: 0.9rem;
         }
@@ -149,7 +170,7 @@
                     <i class="fas fa-filter me-1"></i>تصفية
                 </button>
                 <a href="{{ route('admin.reports.export', request()->only('date_from','date_to')) }}" class="btn-filter" style="background: linear-gradient(135deg, #27ae60, #219a52); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem;">
-                    <i class="fas fa-file-csv"></i>تصدير CSV
+                    <i class="fas fa-file-csv"></i>تصدير الطلبات CSV
                 </a>
             </form>
 
@@ -273,7 +294,14 @@
                 {{-- Top Books --}}
                 <div class="col-lg-6">
                     <div class="report-table-card">
-                        <h4><i class="fas fa-trophy"></i>أكثر الكتب مبيعاً</h4>
+                        <h4 class="with-action">
+                            <span><i class="fas fa-trophy"></i>أكثر الكتب مبيعاً</span>
+                            @if($topBooks->isNotEmpty())
+                                <a href="{{ route('admin.reports.export-top-books', request()->only('date_from','date_to')) }}" class="btn-export-sm" title="كل الكتب المباعة في هذه الفترة">
+                                    <i class="fas fa-file-csv"></i>تصدير CSV
+                                </a>
+                            @endif
+                        </h4>
                         @if($topBooks->isEmpty())
                             <div class="empty-state">
                                 <i class="fas fa-inbox d-block"></i>

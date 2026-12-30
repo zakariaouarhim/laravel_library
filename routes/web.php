@@ -242,6 +242,7 @@ Route::middleware(['auth', 'isAdmin'])->prefix('admin')->name('admin.')->group(f
     // Reports
     Route::get('/reports', [AdminReportsController::class, 'index'])->name('reports.index');
     Route::get('/reports/export', [AdminReportsController::class, 'export'])->name('reports.export');
+    Route::get('/reports/export-top-books', [AdminReportsController::class, 'exportTopBooks'])->name('reports.export-top-books');
 
     // Search insights — aggregated user search queries for SEO copy + inventory gaps
     Route::get('/search-insights', [\App\Http\Controllers\AdminSearchInsightsController::class, 'index'])->name('search-insights.index');

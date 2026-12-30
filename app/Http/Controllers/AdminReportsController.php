@@ -59,4 +59,19 @@ class AdminReportsController extends Controller
             $headers
         );
     }
+
+    /** Every book sold in the date range, ranked as in the «أكثر الكتب مبيعاً» table. */
+    public function exportTopBooks(Request $request)
+    {
+        [$from, $to, $startDate, $endDate] = $this->dateRange($request);
+
+        return response()->stream(
+            $this->reportService->streamTopBooksCsv($startDate, $endDate),
+            200,
+            [
+                'Content-Type'        => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="top-books-' . $from . '-to-' . $to . '.csv"',
+            ]
+        );
+    }
 }

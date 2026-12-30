@@ -180,11 +180,7 @@ class DashboardReportService
                 ->whereNotIn('status', self::LOST_STATUSES))
             ->sum('quantity');
 
-        $topBooks = OrderDetail::select('book_id', DB::raw('SUM(quantity) as total_sold'), DB::raw('SUM(price * quantity) as total_revenue'))
-            ->whereHas('order', fn($q) => $q->whereBetween('created_at', [$startDate, $endDate])
-                ->whereNotIn('status', self::LOST_STATUSES))
-            ->groupBy('book_id')
-            ->orderByDesc('total_sold')
+        $topBooks = $this->topBooksQuery($startDate, $endDate)
             ->limit(10)
             ->with('book:id,title,image')
             ->get();
@@ -274,6 +270,58 @@ class DashboardReportService
                         ]);
                     }
                 });
+
+            fclose($handle);
+        };
+    }
+
+    /**
+     * Books sold in a date range, best first: one row per book with
+     * total_sold and total_revenue. The reports page takes the first 10 and
+     * the CSV takes them all, so both rank the same way; the tiebreak makes
+     * tied books keep the same order in both.
+     */
+    private function topBooksQuery(Carbon $startDate, Carbon $endDate)
+    {
+        return OrderDetail::select('book_id', DB::raw('SUM(quantity) as total_sold'), DB::raw('SUM(price * quantity) as total_revenue'))
+            ->whereHas('order', fn($q) => $q->whereBetween('created_at', [$startDate, $endDate])
+                ->whereNotIn('status', self::LOST_STATUSES))
+            ->groupBy('book_id')
+            ->orderByDesc('total_sold')
+            ->orderByDesc('total_revenue')
+            ->orderBy('book_id');
+    }
+
+    /**
+     * Stream CSV export of every book sold within a date range, ranked as on
+     * the reports page. Read with get(), not chunk(): it is one row per book
+     * sold, and chunking an ordered aggregate by offset can skip or repeat
+     * rows. The book columns are listed so no cost or margin field is loaded.
+     */
+    public function streamTopBooksCsv(Carbon $startDate, Carbon $endDate): \Closure
+    {
+        return function () use ($startDate, $endDate) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fputcsv($handle, ['الترتيب', 'المعرف', 'العنوان', 'المؤلف', 'ISBN', 'الكمية المباعة', 'الإيرادات', 'المخزون الحالي']);
+
+            $rows = $this->topBooksQuery($startDate, $endDate)
+                ->with(['book:id,title,isbn,quantity,author_id', 'book.primaryAuthor:id,name'])
+                ->get();
+
+            foreach ($rows as $i => $row) {
+                $book = $row->book;
+                fputcsv($handle, [
+                    $i + 1,
+                    $row->book_id,
+                    $book->title ?? 'كتاب محذوف',
+                    $book->primaryAuthor->name ?? '',
+                    $book->isbn ?? '',
+                    (int) $row->total_sold,
+                    number_format((float) $row->total_revenue, 2, '.', ''),
+                    $book->quantity ?? '',
+                ]);
+            }
 
             fclose($handle);
         };
