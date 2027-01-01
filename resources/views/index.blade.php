@@ -4,7 +4,10 @@
     <link rel="stylesheet" href="{{ asset('css/homepage.css') }}?v={{ filemtime(public_path('css/homepage.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/book-card.css') }}">
     <link rel="stylesheet" href="{{ asset('css/carouselstyle.css') }}?v={{ filemtime(public_path('css/carouselstyle.css')) }}">
-    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Scheherazade+New&display=swap" rel="stylesheet">
+    {{-- Amiri only. "Scheherazade New" was requested here but appears in no
+         CSS file and no view - downloaded on every homepage visit, never
+         applied to anything. --}}
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
 @endpush
 
 @push('head')
@@ -22,12 +25,15 @@
              HomeCarouselService, ordered by sort_order. Empty ones are filtered out. --}}
         @foreach($homeCarousels as $c)
             <div id="{{ $c->dom_id }}">
+                {{-- :priority on the FIRST carousel only - its first cover is the
+                     page's LCP element. Carousels 2-13 stay lazy; eager-loading
+                     all of them would trade one slow image for thirteen. --}}
                 @if($c->render === 'series')
-                    <x-series-carousel :series="$c->payload" :title="$c->title" :link="$c->link" />
+                    <x-series-carousel :series="$c->payload" :title="$c->title" :link="$c->link" :priority="$loop->first" />
                 @elseif($c->render === 'categories')
                     @include('categories_carousel2', ['categorieIcons' => $c->payload, 'title' => $c->title, 'link' => $c->link])
                 @else
-                    <x-book-carousel :books="$c->payload" :title="$c->title" :link="$c->link" />
+                    <x-book-carousel :books="$c->payload" :title="$c->title" :link="$c->link" :priority="$loop->first" />
                 @endif
             </div>
         @endforeach

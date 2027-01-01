@@ -1,4 +1,4 @@
-@props(['series', 'title', 'link' => null])
+@props(['series', 'title', 'link' => null, 'priority' => false])
 
 @if($series && $series->count() > 0)
 <div class="related-books series-carousel" data-carousel>
@@ -21,8 +21,14 @@
                 @endphp
                 <div class="book-card series-card">
                     <a class="book-image-wrapper" href="{{ route('series.show', $s) }}">
+                        {{-- Eager for the first two covers of a priority carousel:
+                             if the homepage's first carousel is a series one,
+                             this image is the LCP element. --}}
+                        @php $eager = $priority && $loop->index < 2; @endphp
                         <img src="{{ $s->cover_image ? asset('storage/' . $s->cover_image) : asset('images/book-placeholder.png') }}"
-                             alt="{{ $s->name }}" width="200" height="280" loading="lazy"
+                             alt="{{ $s->name }}" width="200" height="280"
+                             loading="{{ $eager ? 'eager' : 'lazy' }}"
+                             @if($priority && $loop->first) fetchpriority="high" @endif
                              onerror="this.onerror=null;this.src='{{ asset('images/book-placeholder.png') }}'">
                     </a>
 

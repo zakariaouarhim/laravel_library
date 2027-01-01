@@ -13,7 +13,15 @@
         <div class="carousel-container">
             <div class="carousel-wrapper" data-carousel-wrapper>
                 @foreach($books as $book)
-                    @include('partials.book-card-grid', ['book' => $book])
+                    {{-- Only the first two covers of a priority carousel load
+                         eagerly: at the mobile breakpoint --card-width is 145px,
+                         so two are on screen. Eager-loading more would just
+                         compete with the LCP image for bandwidth. --}}
+                    @include('partials.book-card-grid', [
+                        'book'          => $book,
+                        'eager'         => ($priority ?? false) && $loop->index < 2,
+                        'priorityHint'  => ($priority ?? false) && $loop->first,
+                    ])
                 @endforeach
             </div>
             <button class="carousel-nav prev" data-carousel-prev>

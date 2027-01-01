@@ -17,6 +17,18 @@
     <meta name="google-site-verification" content="{{ config('seo.gsc_token') }}">
     @endif
 
+    {{-- Resource hints. Three render-blocking stylesheets come from three
+         different origins (jsdelivr 1,153ms, cdnjs 1,360ms, Google Fonts 948ms
+         of blocking in Lighthouse). Without these the TLS handshakes happen
+         one after another, after the HTML has already been parsed to that
+         point; preconnect starts them in parallel, up front.
+         crossorigin on the font origins because font files are fetched in
+         CORS mode - without it the connection is opened twice. --}}
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     {{-- Common CSS --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="{{ asset('css/variables.css') }}">

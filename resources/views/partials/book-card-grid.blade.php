@@ -22,9 +22,24 @@
         </div>
 
         <a href="{{ route('moredetail2.page', $book) }}" class="book-image-wrapper">
-            <img src="{{ asset($book->thumbnail) }}" alt="{{ $book->title }}" width="200" height="280" loading="lazy" decoding="async"
+            {{-- $eager is opt-in and defaults to lazy, because this partial is
+                 included from 10+ pages. Only the homepage's first carousel
+                 passes it: that cover is the LCP element, and lazy-loading it
+                 cost 1,788ms of "Load Delay" in Lighthouse - the browser sat
+                 idle before even requesting it. fetchpriority rides along so
+                 the request also jumps the queue. --}}
+            <img src="{{ asset($book->thumbnail) }}" alt="{{ $book->title }}" width="200" height="280"
+                 loading="{{ ($eager ?? false) ? 'eager' : 'lazy' }}"
+                 {{-- fetchpriority goes to the ONE LCP candidate, not to every
+                      eager image: it reorders the request queue ahead of the
+                      render-blocking CSS, so handing it to two images costs
+                      first paint to buy nothing. --}}
+                 @if($priorityHint ?? false) fetchpriority="high" @endif
+                 decoding="async"
                  srcset="{{ asset($book->thumbnail) }} 150w, {{ asset($book->image ?? 'images/book-placeholder.png') }} 400w"
-                 sizes="200px"
+                 {{-- Mirrors --card-width in carouselstyle.css (250/220/200/160/145/130px);
+                      the old flat "200px" lied at every breakpoint but one. --}}
+                 sizes="(max-width: 400px) 130px, (max-width: 600px) 145px, (max-width: 768px) 160px, (max-width: 992px) 200px, (max-width: 1200px) 220px, 250px"
                  onerror="this.onerror=null;this.src='{{ asset('images/book-placeholder.png') }}'">
         </a>
 
@@ -80,7 +95,11 @@
                         <i class="fas fa-bell"></i> أبلغني عند التوفر
                     </button>
                 @else
-                    <button class="add-btn" onclick="addToCart({{ $book->id }},'{{ addslashes($book->title) }}', {{ $book->price }}, '{{ addslashes($book->image) }}')">
+                    {{-- Icon-only: without aria-label a screen reader announces
+                         nothing at all. 143 of Lighthouse's 146 button-name
+                         failures were this one button. --}}
+                    <button class="add-btn" aria-label="إضافة {{ $book->title }} إلى السلة"
+                            onclick="addToCart({{ $book->id }},'{{ addslashes($book->title) }}', {{ $book->price }}, '{{ addslashes($book->image) }}')">
                         <i class="fas fa-shopping-cart"></i>
                     </button>
                 @endif

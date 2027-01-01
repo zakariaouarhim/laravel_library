@@ -14,15 +14,19 @@ class BookCarousel extends Component
     public $books;
     public $title;
     public $link;
+    public $priority;
 
     // Define what data the component accepts. $link is where the title points
-    // (null = plain text), and must stay optional: moredetail2.blade.php renders
-    // four of these without one.
-    public function __construct($books, $title, $link = null)
+    // (null = plain text), and $priority eager-loads this carousel's first
+    // covers (set on the homepage's first carousel only, whose first cover is
+    // the LCP element). Both must stay optional: moredetail2.blade.php renders
+    // four of these without either.
+    public function __construct($books, $title, $link = null, $priority = false)
     {
-        $this->books = $books;
-        $this->title = $title;
-        $this->link  = $link;
+        $this->books    = $books;
+        $this->title    = $title;
+        $this->link     = $link;
+        $this->priority = $priority;
     }
     
 

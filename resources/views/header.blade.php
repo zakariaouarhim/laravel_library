@@ -48,7 +48,7 @@
                         onfocus="if(this.value.length < 2) showRecentSearches('searchResultsHeader')"
                         autocomplete="off"
                         required>
-                    <button type="submit" class="search-btn">
+                    <button type="submit" class="search-btn" aria-label="ابحث">
                         <i class="fas fa-search"></i>
                     </button>
                 </div>
@@ -66,7 +66,7 @@
                 </a>
 
                 <!-- Cart -->
-                <a href="javascript:void(0);" class="nav-action-btn mobile-hide-action" onclick="showCartModal()" title="سلة التسوق">
+                <a href="{{ route('cart.page') }}" class="nav-action-btn mobile-hide-action" onclick="event.preventDefault(); showCartModal()" title="سلة التسوق">
                     <i class="fas fa-shopping-bag"></i>
                     <span id="cartCount" class="action-badge cart-badge">
                         {{ session('cart') ? count(session('cart')) : 0 }}
@@ -110,7 +110,7 @@
                                     @csrf
                                     <div class="track-input-group">
                                         <input type="text" name="trackOrderInput" placeholder="رقم التتبع أو البريد" required>
-                                        <button type="submit"><i class="fas fa-search"></i></button>
+                                        <button type="submit" aria-label="تتبع الطلب"><i class="fas fa-search"></i></button>
                                     </div>
                                 </form>
                             </div>
@@ -135,7 +135,7 @@
                                     @csrf
                                     <div class="track-input-group">
                                         <input type="text" name="trackOrderInput" placeholder="رقم التتبع أو البريد" required>
-                                        <button type="submit"><i class="fas fa-search"></i></button>
+                                        <button type="submit" aria-label="تتبع الطلب"><i class="fas fa-search"></i></button>
                                     </div>
                                 </form>
                             </div>
@@ -216,8 +216,8 @@
 <!-- Mobile Slide Menu -->
 <div class="mobile-slide-menu" id="mobileMenu">
     <div class="mobile-menu-header">
-        <img src="{{ asset('images/logo.svg') }}" alt="شعار المكتبة" width="40" height="40">
-        <button class="mobile-menu-close" id="mobileMenuClose"><i class="fas fa-times"></i></button>
+        <img src="{{ asset('images/logo.svg') }}" alt="مكتبة الفقراء" width="40" height="40">
+        <button class="mobile-menu-close" id="mobileMenuClose" aria-label="إغلاق القائمة"><i class="fas fa-times"></i></button>
     </div>
 
     {{-- Account Area --}}
@@ -254,7 +254,7 @@
                 <span class="mobile-ql-badge wishlist-ql-badge">{{ $wishlistCount }}</span>
             @endif
         </a>
-        <a href="javascript:void(0);" onclick="window.closeMobile(); showCartModal();">
+        <a href="{{ route('cart.page') }}" onclick="event.preventDefault(); window.closeMobile(); showCartModal();">
             <i class="fas fa-shopping-bag"></i>
             <span>سلة التسوق</span>
             <span class="mobile-ql-badge cart-ql-badge" id="mobileCartCount">{{ session('cart') ? count(session('cart')) : 0 }}</span>
@@ -265,7 +265,7 @@
                 @csrf
                 <div class="track-input-group">
                     <input type="text" name="trackOrderInput" placeholder="رقم التتبع أو البريد" required>
-                    <button type="submit"><i class="fas fa-search"></i></button>
+                    <button type="submit" aria-label="تتبع الطلب"><i class="fas fa-search"></i></button>
                 </div>
             </form>
         </div>
@@ -314,7 +314,7 @@
         </span>
         <span class="bottom-bar-label">المفضلة</span>
     </a>
-    <a href="javascript:void(0);" class="bottom-bar-item" onclick="showCartModal()" data-label="السلة">
+    <a href="{{ route('cart.page') }}" class="bottom-bar-item" onclick="event.preventDefault(); showCartModal()" data-label="السلة">
         <span class="bottom-bar-icon">
             <i class="fas fa-shopping-cart"></i>
             <span class="bottom-bar-badge cart-bottom-badge" id="bottomCartCount">{{ session('cart') ? count(session('cart')) : 0 }}</span>
