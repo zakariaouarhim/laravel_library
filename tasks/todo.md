@@ -2128,6 +2128,44 @@ no source says anything about her beyond one Goodreads listing.
   ses collègues et ses proches»), Pocket's is «Apprenez à communiquer avec
   ceux qui vous entourent»; three Lucy Score books are tagged Young Adult.
 
+# SEO row 14: author bios batch 5 (drafted 2027-01-01)
+The six out-of-stock authors, all roots with no bio or meta_description
+(r17f_b5.out): Stephanie Garber #86, توشيكازو كواغوشي #491, Elle Kennedy
+#601, Rina Kent #39, Lauren Asher #63, Lauren Roberts #58 (alias #828
+لورين روبرتس). 57 books, none ever ordered, so no order claims. In stock:
+#1288 The Deal q2, #91 and #98 (Lauren Asher) q10 each, #961 Fearful q3.
+- [x] Research (r17c.php) and web checks. Dropped what the sources don't
+  settle: Garber's birth year (Wikipedia gives 1987 and 1981), Rina Kent's
+  home and nationality (London per Penguin, France and North Africa per
+  FantasticFiction), Lauren Roberts's weeks on the NYT list (34 vs "nearly
+  30"), Kawaguchi's Hon'ya Taishō nomination and sales (Wikipedia only), the
+  Lakefront Billionaires book order (sources disagree).
+- [x] Drafts (r17b5_drafts.txt), 609-662 chars, every sentence under 26
+  words, banned-phrase scan clean (hits are «سلسلة» and «تختم»). Title check
+  on production: all 6 rows OK; every "no book" is a series name or the
+  «Off Campus» TV show.
+- [ ] The user approves the texts
+- [ ] Guarded save: every bio must still be empty; one transaction
+- [ ] Live check: author pages, one book page each, a #828 book if any
+
+## Found, not fixed
+- Lauren Asher: #91 «LOVE RESHARED» is «Love Redesigned»; #91 and #98 (both
+  q10) have no description; «Terms and Conditions» #260 is v1 and «Final
+  Offer» #222 v2 (they are 2 and 3); four books have no publisher; three
+  are tagged Young Adult.
+- Elle Kennedy: #1288 «Off-Campus 1 :The Deal» and #1289 «The deal» are
+  the same book; one book is tagged Littérature française.
+- Rina Kent: publisher "Legacy of Gods" on #110 and "Paperback" on #892;
+  two books tagged Young Adult.
+- Lauren Roberts: #961 Fearful and #99 Powerful have no volume number;
+  «ثلاثية بلا قوة 3 : القوية» #1699 describes Adena and Mak, the novella
+  «Powerful», not book 3.
+- Garber: «حكاية قلب محطم» #827 has no volume number; the English series is
+  spelled "caraval triology".
+- Row 15: most English descriptions for these six authors start with
+  markdown ("# Caraval ## By Stephanie Garber", "**God of Malice by Rina
+  Kent**"); «قبل أن تتلاشى ذاكرتك» #980 uses «نسيج روائي» and «أعماق».
+
 # Dar Kitab (ketapstore.com) scraper (2026-12-28)
 
 Found: ketapstore.com is the store of دار كتاب للنشر والتوزيع (Cairo), a custom
