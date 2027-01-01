@@ -2064,6 +2064,48 @@ spelling's books show the new text (groupBiography).
 - «موسوعة اليهود واليهودية والصهيونية 1/2» #1357: likely the two-volume
   abridged edition; the title could say so.
 
+# SEO row 14: author bios batch 4 (drafted 2027-01-01)
+13 roots, none has a bio or meta_description (r16f_b4.out): يوسف زيدان #499,
+Tahereh Mafi #48, Leïla Slimani #592, ميرنا المهدي #377, ألكسندر دوماس #772
+(alias #604 Alexandre Dumas, no bio), فريد الأنصاري #350, أرسطو طاليس #612,
+منى سلامة #384, نجاح سلامة #379, عبد الوهاب السيد الرفاعي #630, Lucy Score
+#38, Chloe Walsh #50, Thomas Erikson #99. Left out: فاتن حمود #443, because
+no source says anything about her beyond one Goodreads listing.
+- [x] Research (r16c.php: books, orders, searches), web checks for every
+  fact. Dropped what no source confirmed: Ziedan's «الحصيد» Bahá'í/Druze
+  plot, «أهل الحي» as his book, the year of «ظل الأفعى»; Slimani's parents'
+  origins and Paris as the setting of «Chanson douce»; Mafi's regime name;
+  the titles «غصون البندق», «بنسيون عجب هانم», «عناق برائحة الورق» (in our
+  catalogue under منى سلامة, not tied to her online); «رجال ولا كأي رجال»
+  as Al-Ansari's; «مخطوطات مدفونة» and «حكايات من العالم الآخر» as
+  Al-Rifai's; that Al-Rifai is a psychiatrist (he is an engineer; the
+  narrator of «حالات نادرة» is the psychiatrist); «قنبلة للاستخدام الشخصي»
+  (Majalla spells it «قنبلة الاستخدام الشخصي»).
+- [x] Drafts (r16b4_drafts.txt), banned-phrase scan clean (every hit is
+  «سلسلة»), title check on production: all 13 rows match, every "no book"
+  is a book we don't carry, a series name, a pen name or a subtitle.
+  Order claim: «The Count of Monte Cristo» (English) 3 orders.
+- [ ] The user approves the texts
+- [ ] Guarded save: every bio must still be empty; one transaction
+- [ ] Live check: author pages, one book page each, a #604 book for Dumas
+
+## Found, not fixed
+- Titles: «ظل الأفعى صغير» #1212 (the novel is «ظل الأفعى»); «سفر العذاري»
+  #1406 (العذارى); «الفطرة بعث التجديد المقبلة» #612 (the book is «الفطرية:
+  بعثة التجديد المقبلة»); «لاراسيا» #636 lacks «أسطورة مندثرة»; «دمو أسرار
+  الدجى» #642 (دمو: أسرار الدجى); «ادم تحت مجهر الانثى السوداء» #1580
+  (hamzas).
+- Descriptions for row 15: «أهل الحي» #1213 holds a bio of Ziedan, not the
+  book; «Sexe et mensonges» #1245 starts with "Voici la réécriture :";
+  «Chanson douce» #1264 has "Les parents la font confiance"; «حالات نادرة 7»
+  #1487 writes as if the author were the psychiatrist; «غصون البندق» #651
+  starts with markdown headings; «انتريستا» #641 opens with «يغوص القارئ»;
+  فريد الأنصاري #588, #601, #603, #609, #612 have no description at all.
+- Data: #119 THE DEAD GUY NEXT DOOR has the publisher "Riley Thorn" (the
+  series name); #1250 carries the First edition's subtitle («Mieux cerner
+  ses collègues et ses proches»), Pocket's is «Apprenez à communiquer avec
+  ceux qui vous entourent»; three Lucy Score books are tagged Young Adult.
+
 # Dar Kitab (ketapstore.com) scraper (2026-12-28)
 
 Found: ketapstore.com is the store of دار كتاب للنشر والتوزيع (Cairo), a custom
