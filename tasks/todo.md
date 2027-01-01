@@ -2128,7 +2128,7 @@ no source says anything about her beyond one Goodreads listing.
   ses collègues et ses proches»), Pocket's is «Apprenez à communiquer avec
   ceux qui vous entourent»; three Lucy Score books are tagged Young Adult.
 
-# SEO row 14: author bios batch 5 (drafted 2027-01-01)
+# SEO row 14: author bios batch 5 (live 2027-01-01)
 The six out-of-stock authors, all roots with no bio or meta_description
 (r17f_b5.out): Stephanie Garber #86, توشيكازو كواغوشي #491, Elle Kennedy
 #601, Rina Kent #39, Lauren Asher #63, Lauren Roberts #58 (alias #828
@@ -2144,9 +2144,28 @@ The six out-of-stock authors, all roots with no bio or meta_description
   words, banned-phrase scan clean (hits are «سلسلة» and «تختم»). Title check
   on production: all 6 rows OK; every "no book" is a series name or the
   «Off Campus» TV show.
-- [ ] The user approves the texts
-- [ ] Guarded save: every bio must still be empty; one transaction
-- [ ] Live check: author pages, one book page each, a #828 book if any
+- [x] The user approves the texts
+- [x] Guarded save: every bio must still be empty; one transaction
+- [x] Live check: author pages, one book page each, a #828 book if any
+
+## Review (2027-01-01, saved on production, no code change)
+- Guard (r17b5_save_prod.php): all 6 rows active roots, slug and name as
+  checked, bio NULL, no meta_description. BEFORE printed (all NULL), one
+  transaction, every AFTER text equals its draft (609-661 chars). Authors
+  with a bio: 91.
+- Live (r14verify.py): all 6 author pages 200, bio box exact, meta still
+  the store line, Person description from the bio (302-303 chars); one book
+  page each, «عن الكاتب» exact.
+- The Arabic «بلا قوة» books sit on the alias #828 and show the root's new
+  bio: بلا-قوه #1696, ثلاثيه-بلا-قوه-2-المتهوران #1698,
+  ثلاثيه-بلا-قوه-3-القويه #1699.
+- laravel.log 165,050 lines / 2,525 production.ERROR before and after.
+- Row 14 authors done: 54 roots have 5+ books (56 before the merges), 53
+  have a bio. The one left is فاتن حمود #443, no source to write from.
+
+## Next
+- Row 14 publishers: descriptions for the publishers with 5+ books (59 in
+  the report; recount first, merges may have changed it).
 
 ## Found, not fixed
 - Lauren Asher: #91 «LOVE RESHARED» is «Love Redesigned»; #91 and #98 (both
