@@ -1990,7 +1990,7 @@ Manfaluti #20. All root rows, so the alias books show the same text.
 - Out of stock with past orders: «يبدأ بنا» and «ينتهي معنا» (5 each), the
   Arabic Harry Potter books (#9: 4).
 
-# SEO row 14: Jeff Kinney merge, author bios batch 3 (drafted 2026-12-28)
+# SEO row 14: Jeff Kinney merge, author bios batch 3 (live 2027-01-01)
 
 ## Jeff Kinney merge (live 2026-12-28)
 #677 «جيف كيني» (5 Arabic «مذكرات طالب» books) is now an alias of #36
@@ -2006,7 +2006,7 @@ meta_description.
   «جيف كيني» as another name and all 25 books over 3 pages; sitemap lists
   only jeff-kinney. laravel.log 165,023 / 2,524 before and after.
 
-## Batch 3 bios (13 roots, none has a bio today)
+## Batch 3 bios (13 roots, none had a bio; live 2027-01-01)
 Kinney #36, Coelho #511 (alias #26 holds a Wikipedia text), Orwell #591
 (alias #5 holds one), George R. R. Martin #674, Ana Huang #42, روبرت غرين
 #25, حنان لاشين #414, أحمد خالد مصطفى #418, حسن الجندي #393, المسيري #629,
@@ -2020,10 +2020,34 @@ spelling's books show the new text (groupBiography).
 - [x] Drafts (r14b3_drafts.txt), banned-phrase scan clean («رحلة» is the
   title «رحلة الأحلام», «سلس» hits are «سلسلة»), title check on production:
   all 13 rows match, every "no book" is expected.
-- [ ] The user approves the texts
-- [ ] Guarded save: every bio must still be empty; one transaction
-- [ ] Live check: author pages, one book page each, alias books for Coelho
+- [x] The user approves the texts (2027-01-01)
+- [x] Guarded save: every bio must still be empty; one transaction
+- [x] Live check: author pages, one book page each, alias books for Coelho
   (#26), Orwell (#5), Martin (#673), Kinney (#677), أحمد خالد مصطفى (#446)
+
+## Review (2027-01-01, saved on production, no code change)
+- Guard (r14b3_save_prod.php): all 13 rows active roots, slug and name as
+  checked, bio NULL, no meta_description. BEFORE printed (all NULL), one
+  transaction, every AFTER text equals its draft (426-582 chars). Authors
+  with a bio: 72.
+- Live (r14verify.py): all 13 author pages 200, bio box exact, meta still
+  the store line, Person description from the bio (302-303 chars); one book
+  page each, «عن الكاتب» exact.
+- Alias books show the root's new bio: the-alchemist (#26→#511), 1984
+  (#5→#591), لعبه-العروش-جزئين (#673→#674), مذكرات-طالب-الحظ-العاثر
+  (#677→#36). #446 has no books, so nothing to show there.
+- laravel.log 165,050 lines / 2,525 production.ERROR before and after. The
+  one error since 2026-12-28 is a psysh HOME warning from a tinker run at
+  22:56 without HOME=/tmp, not a site error.
+
+## Next
+- Batch 4 candidates: يوسف زيدان #499, Tahereh Mafi #48, Leïla Slimani #592,
+  ميرنا المهدي #377, Dumas #772 (alias #604), فريد الأنصاري #350, أرسطو طاليس
+  #612, منى سلامة #384, فاتن حمود #443, نجاح سلامة #379, عبد الوهاب السيد
+  الرفاعي #630, Lucy Score #38, Chloe Walsh #50, Thomas Erikson #99.
+  Out of stock, last: Garber #86, كواغوشي #491, Elle Kennedy #601, Rina Kent
+  #39, Lauren Asher #63, Lauren Roberts #58.
+- Then the publisher descriptions (59 with 5+ books).
 
 ## Found, not fixed
 - Code: AuthorController::linkCanonical/unlinkCanonical do not forget
