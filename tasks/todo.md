@@ -2064,7 +2064,7 @@ spelling's books show the new text (groupBiography).
 - «موسوعة اليهود واليهودية والصهيونية 1/2» #1357: likely the two-volume
   abridged edition; the title could say so.
 
-# SEO row 14: author bios batch 4 (drafted 2027-01-01)
+# SEO row 14: author bios batch 4 (live 2027-01-01)
 13 roots, none has a bio or meta_description (r16f_b4.out): يوسف زيدان #499,
 Tahereh Mafi #48, Leïla Slimani #592, ميرنا المهدي #377, ألكسندر دوماس #772
 (alias #604 Alexandre Dumas, no bio), فريد الأنصاري #350, أرسطو طاليس #612,
@@ -2085,9 +2085,31 @@ no source says anything about her beyond one Goodreads listing.
   «سلسلة»), title check on production: all 13 rows match, every "no book"
   is a book we don't carry, a series name, a pen name or a subtitle.
   Order claim: «The Count of Monte Cristo» (English) 3 orders.
-- [ ] The user approves the texts
-- [ ] Guarded save: every bio must still be empty; one transaction
-- [ ] Live check: author pages, one book page each, a #604 book for Dumas
+- [x] The user approves the texts
+- [x] Guarded save: every bio must still be empty; one transaction
+- [x] Live check: author pages, one book page each, a #604 book for Dumas
+
+## Review (2027-01-01, saved on production, no code change)
+- Guard (r16b4_save_prod.php): all 13 rows active roots, slug and name as
+  checked, bio NULL, no meta_description. BEFORE printed (all NULL), one
+  transaction, every AFTER text equals its draft (341-641 chars). Authors
+  with a bio: 85.
+- Live (r14verify.py): all 13 author pages 200, bio box exact, meta still
+  the store line, Person description from the bio (303 chars); one book
+  page each, «عن الكاتب» exact.
+- Both Dumas books sit on the alias #604 and show the root's new bio:
+  the-count-of-monte-cristo #1298, the-black-tulip #1619.
+- laravel.log 165,050 lines / 2,525 production.ERROR before and after.
+- The bios don't name the titles no source tied to these authors, but their
+  book pages now show the bio: منى سلامة on «بنسيون عجب هانم» (the checked
+  book page), «غصون البندق», «عناق برائحة الورق»; Al-Rifai on «مخطوطات
+  مدفونة», «حكايات من العالم الآخر»; Al-Ansari on «رجال ولا كأي رجال». If
+  any is another writer's, fix its author in the admin.
+
+## Next
+- Out of stock, last: Garber #86, كواغوشي #491, Elle Kennedy #601, Rina
+  Kent #39, Lauren Asher #63, Lauren Roberts #58.
+- Then the publisher descriptions (59 with 5+ books).
 
 ## Found, not fixed
 - Titles: «ظل الأفعى صغير» #1212 (the novel is «ظل الأفعى»); «سفر العذاري»
